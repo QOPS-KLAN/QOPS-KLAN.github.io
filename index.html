@@ -173,3 +173,35 @@ document.getElementById("table").addEventListener("click",e=>{
   }
 },true);
 </script>
+<script>
+(()=>{
+let en=false;try{en=localStorage.getItem("lang")==="en"}catch(e){}
+let key=null,asc=false;
+const find=el("input"),info=el("p");
+find.placeholder=en?"Search member":"Üye ara";
+document.querySelector("#admin .wrap").prepend(find,info);
+const day=t=>new Date(t+3*3600e3).toISOString().slice(0,10);
+const today=m=>m.at&&day(m.at.toMillis())===day(Date.now());
+const low=s=>(s||"").toLocaleLowerCase("tr");
+const val=(m,k)=>k==="@at"?(m.at?m.at.toMillis():0):(m.v[k]||0);
+const filter=()=>[...$("table").rows].slice(1,-1).forEach((r,i)=>r.hidden=!low(members[i].name).includes(low(find.value)));
+find.oninput=filter;
+const base=table;
+table=function(){
+  if(key)members.sort((a,b)=>(key==="@name"?a.name.localeCompare(b.name,"tr"):val(a,key)-val(b,key))*(asc?1:-1));
+  base();
+  const rows=[...$("table").rows];
+  if(!rows.length)return;
+  [...rows[0].cells].forEach((c,j)=>{
+    const k=j===0?"@name":j===1?"@at":cols[j-2];
+    if(!k)return;
+    c.style.cursor="pointer";
+    c.style.textDecoration=k===key?"underline":"";
+    c.onclick=()=>{asc=k===key?!asc:k==="@name";key=k;table()};
+  });
+  rows.slice(1,-1).forEach((r,i)=>r.style.color=today(members[i])?"":"#ff7b7b");
+  info.textContent=(en?"Not entered today: ":"Bugün giriş yapmayan: ")+members.filter(m=>!today(m)).length;
+  filter();
+};
+})();
+</script>

@@ -265,3 +265,17 @@ auth.onAuthStateChanged(async u=>{
 });
 })();
 </script>
+<script>
+(()=>{
+let en=false;try{en=localStorage.getItem("lang")==="en"}catch(e){}
+const week=t=>Math.floor((Math.floor((t+3*3600e3)/86400e3)+3)/7);
+const done=m=>m.at&&week(m.at.toMillis())===week(Date.now());
+const base=table;
+table=function(){
+  base();
+  [...$("table").rows].slice(1,-1).forEach((r,i)=>r.style.color=done(members[i])?"":"#ff7b7b");
+  const info=document.querySelector("#admin .wrap > p");
+  if(info)info.textContent=(en?"Not entered this week: ":"Bu hafta giriş yapmayan: ")+members.filter(m=>!done(m)).length;
+};
+})();
+</script>

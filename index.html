@@ -117,3 +117,17 @@ window.confirm=m=>c(m.replace("Hesabın ve kayıtların silinsin mi?","Delete yo
 window.prompt=()=>p("Type your password again");
 })();
 </script>
+<script>
+(()=>{
+let lang;try{lang=localStorage.getItem("lang")}catch(e){}
+if(lang!=="en")return;
+const d={"çekiç":"Hammer","beceri bileti":"Skill ticket","birleştirilecek beceri":"Skills to merge","binek anahtarı":"Mount key","binek birleştirme":"Mount merge","yumurta":"Egg","yumurta kabuğu":"Eggshell","birleştirilecek yumurta":"Eggs to merge","yeşil tüp":"Green potion"};
+const run=()=>document.querySelectorAll("label,th").forEach(e=>e.childNodes.forEach(n=>{
+  if(n.nodeType!==3)return;
+  const t=d[n.nodeValue.trim().toLocaleLowerCase("tr")];
+  if(t)n.nodeValue=t;
+}));
+new MutationObserver(run).observe(document.body,{childList:true,subtree:true});
+run();
+})();
+</script>

@@ -136,3 +136,28 @@ document.addEventListener("focusin",e=>{
   if(e.target.matches("#admin input"))e.target.maxLength=30;
 });
 </script>
+<script>
+$("save").onclick=()=>{
+  read();
+  if(!mine.name)return say("Önce adını yaz.");
+  db.doc("members/"+auth.currentUser.uid)
+    .set({...mine,at:firebase.firestore.FieldValue.serverTimestamp()})
+    .then(()=>say("Kaydedildi."),err);
+};
+const oldTable=table;
+table=function(){
+  oldTable();
+  let en=false;try{en=localStorage.getItem("lang")==="en"}catch(e){}
+  const rows=$("table").rows;
+  [...rows].forEach((r,i)=>{
+    const head=i===0,total=i===rows.length-1;
+    const c=document.createElement(head?"th":"td");
+    if(head)c.textContent=en?"Last entry":"Son giriş";
+    else if(!total){
+      const at=members[i-1].at;
+      c.textContent=at?at.toDate().toLocaleString("tr",{dateStyle:"short",timeStyle:"short"}):"—";
+    }
+    r.insertBefore(c,r.cells[1]);
+  });
+};
+</script>

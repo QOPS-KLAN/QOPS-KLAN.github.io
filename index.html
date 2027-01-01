@@ -205,3 +205,40 @@ table=function(){
 };
 })();
 </script>
+<script>
+(()=>{
+let en=false;try{en=localStorage.getItem("lang")==="en"}catch(e){}
+const day=t=>new Date(t+3*3600e3).toISOString().slice(0,10);
+$("save").onclick=async()=>{
+  read();
+  if(!mine.name)return say("Önce adını yaz.");
+  const u=auth.currentUser.uid,ref=db.doc("members/"+u);
+  try{
+    const admin=(await db.doc("admins/"+u).get()).exists;
+    const o=(await ref.get({source:"server"})).data();
+    let n=0;
+    if(!admin){
+      n=o&&o.at&&day(o.at.toMillis())===day(Date.now())?(o.n||0)+1:1;
+      if(n>2)return say(en?"You have used both entries for today.":"Bugünkü 2 giriş hakkını kullandın.");
+    }
+    await ref.set({name:mine.name,v:mine.v,p:o?o.v:{},at:firebase.firestore.FieldValue.serverTimestamp(),n});
+    say(admin?"Kaydedildi.":(en?"Saved. Today's entries: ":"Kaydedildi. Bugünkü giriş: ")+n+"/2");
+  }catch(e){err(e)}
+};
+const base=table;
+table=function(){
+  base();
+  [...$("table").rows].slice(1,-1).forEach((r,i)=>{
+    const m=members[i];
+    if(!m.p)return;
+    cols.forEach((c,j)=>{
+      const d=(m.v[c]||0)-(m.p[c]||0);
+      if(!d)return;
+      const s=el("small",(d>0?" +":" ")+d.toLocaleString("tr"));
+      s.style.color=d>0?"#7ddc8a":"#ffb020";
+      r.cells[j+2].append(s);
+    });
+  });
+};
+})();
+</script>

@@ -161,3 +161,15 @@ table=function(){
   });
 };
 </script>
+<script>
+document.getElementById("table").addEventListener("click",e=>{
+  const t=e.target.textContent;
+  if(t!=="Yardımcı yap"&&t!=="Make helper")return;
+  const n=[...document.querySelectorAll("#table button")]
+    .filter(b=>b.textContent==="Yetkiyi al"||b.textContent==="Remove helper").length;
+  if(n>=3){
+    e.stopPropagation();
+    alert(t==="Make helper"?"You can have at most 3 helpers.":"En fazla 3 yardımcı olabilir.");
+  }
+},true);
+</script>

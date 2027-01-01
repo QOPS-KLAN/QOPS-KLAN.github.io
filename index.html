@@ -242,3 +242,26 @@ table=function(){
 };
 })();
 </script>
+<script>
+(()=>{
+let en=false;try{en=localStorage.getItem("lang")==="en"}catch(e){}
+const note=el("p"),input=el("input"),send=el("button",en?"Post announcement":"Duyuruyu yayınla"),box=el("div");
+note.style.cssText="border:2px solid #ff8a4c;border-radius:4px;padding:10px;white-space:pre-wrap";
+input.placeholder=en?"Announcement":"Duyuru yaz";
+input.maxLength=300;input.style.width="100%";
+box.append(input,send);
+note.hidden=box.hidden=true;
+$("app").prepend(note,box);
+send.onclick=()=>db.doc("config/note").set({text:input.value.trim()})
+  .then(()=>say(en?"Announcement saved.":"Duyuru kaydedildi."),err);
+auth.onAuthStateChanged(async u=>{
+  note.hidden=box.hidden=true;input.value="";
+  if(!u)return;
+  stops.push(db.doc("config/note").onSnapshot(s=>{
+    const t=s.exists?s.data().text:"";
+    note.textContent="📢 "+t;note.hidden=!t;input.value=t;
+  },err));
+  try{box.hidden=!(await db.doc("admins/"+u.uid).get()).exists}catch(e){err(e)}
+});
+})();
+</script>

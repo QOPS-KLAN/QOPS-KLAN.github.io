@@ -131,3 +131,8 @@ new MutationObserver(run).observe(document.body,{childList:true,subtree:true});
 run();
 })();
 </script>
+<script>
+document.addEventListener("focusin",e=>{
+  if(e.target.matches("#admin input"))e.target.maxLength=30;
+});
+</script>

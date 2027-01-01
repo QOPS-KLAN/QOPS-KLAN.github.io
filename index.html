@@ -1,281 +1,135 @@
 <!doctype html><html lang="tr"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#25303f"><link rel="manifest" href="manifest.json"><title>Klan Kaynak Takibi</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Klan Kaynak Takibi</title>
 <style>
 body{margin:0 auto;max-width:900px;padding:16px;font:16px system-ui,sans-serif;background:#25303f;color:#f1f3f6}
 h1{border-bottom:4px solid #ff8a4c;padding-bottom:8px}
-input,button{font:inherit;padding:10px;border-radius:4px;border:1px solid #66758c;background:#323f52;color:inherit;box-sizing:border-box}
-button{font-weight:700;margin:4px 4px 4px 0}
-label{display:block;margin:8px 0}label input{width:100%}
-.wrap{overflow-x:auto}td,th{padding:8px;border-bottom:1px solid #66758c;white-space:nowrap;text-align:left}
-[hidden]{display:none!important}a{color:#ff8a4c}
+input,button,select{font:inherit;padding:10px;border-radius:4px;border:1px solid #66758c;background:#323f52;color:inherit;box-sizing:border-box}
+düğme{font-weight:700;margin:4px 4px 4px 0}etiket{display:block;margin:8px 0}etiket girişi,#noteIn,progress{width:100%}
+.wrap{overflow-x:auto}td,th{padding:8px;border-bottom:1px solid #66758c;white-space:nowrap;text-align:left}th{cursor:pointer}
+#note{border:2px solid #ff8a4c;padding:10px;white-space:pre-wrap}[hidden]{display:none!important}a{color:#ff8a4c}
 </style></head><body>
-<h1>Klan Kaynak Takibi</h1><p id="msg" role="status"></p>
-<section id="login"><label>E-posta<input id="mail" type="email"></label><label>Şifre (en az 6 karakter)<input id="pass" type="password"></label>
-<button id="in">Giriş yap</button><button id="up">Hesap oluştur</button><button id="forgot">Şifremi unuttum</button></section>
-<section id="app" hidden><h2>Kaynaklarım</h2><div id="form"></div><button id="save">Kaydet</button><button id="out">Çıkış yap</button><button id="gone">Hesabımı sil</button>
-<div id="admin" hidden><h2>Tüm üyeler</h2><div class="wrap"><table id="table"></table></div>
-<input id="res" placeholder="Yeni kaynak adı" maxlength="20"><button id="add">Kaynak ekle</button></div></section>
-<p><a href="gizlilik.html">Gizlilik politikası</a></p>
+<button id="lang" style="float:right"></button><h1></h1><p id="msg" role="status"></p>
+<section id="login"><label><span data-t="E-posta|E-posta"></span><input id="mail" type="email"></label>
+<label><span data-t="Şifre (en az 6 karakter)|Password (min. 6 characters)"></span><input id="pass" type="password"></label>
+<button id="in" data-t="giriş yap|Giriş yap"></button><button id="up" data-t="Hesap oluştur|Hesap oluştur"></button><button id="forgot" data-t="Şifremi unuttum|Şifremi unuttum"></button></section>
+<section id="app" hidden><p id="note" hidden></p>
+<div class="lead" hidden><input id="noteIn" maxlength="300"><button id="post" data-t="Duyuruyu yayınla|Post announcement"></button></div>
+<h2 data-t="Kaynaklarım|Kaynaklarım"></h2><div id="form"></div><button id="save" data-t="Kaydet|Kaydet"></button><button id="out" data-t="Çıkış yap|Çıkış yap"></button>
+<div id="admin" hidden><h2 data-t="Tüm üyeler|All members"></h2><input id="find"><p id="info"></p><div class="wrap"><table id="table"></table></div>
+<h2 data-t="Klan hedefleri|Klan hedefleri"></h2><div id="hedefler"></div>
+<div class="lead" hidden><select id="pick"></select><input id="num" type="number" min="0"><button id="goal" data-t="Hedef koy|Hedef belirle"></button>
+<h2 data-t="Kaynak Adı|Kaynak Adları"></h2><div id="heads"></div><input id="res" maxlength="30"><button id="add" data-t="Kaynak Ekle|Kaynak Ekle"></button></div></div></section>
+<p><a href="gizlilik.html" data-t="Gizlilik politikası|Gizlilik politikası"></a></p>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
-const firebaseConfig = {
-  apiKey: "AIzaSyALn7cuN-agxY51OILxb0VeJ3nGtl0guwg",
-  authDomain: "forgemaster-kaynak-takibi.firebaseapp.com",
-  projectId: "forgemaster-kaynak-takibi",
-  appId: "1:774939653463:web:ed35e2cd1510deac463a12"
-};
-firebase.initializeApp(firebaseConfig);
+firebase.initializeApp({apiKey:"AIzaSyALn7cuN-agxY51OILxb0VeJ3nGtl0guwg",authDomain:"forgemaster-kaynak-takibi.firebaseapp.com",projectId:"forgemaster-kaynak-takibi",appId:"1:774939653463:web:ed35e2cd1510deac463a12"});
 const auth=firebase.auth(),db=firebase.firestore(),$=id=>document.getElementById(id);
-let cols=["Çekiç","Altın","Elmas","Yumurta","Beceri bileti","Zindan anahtarı"],mine={name:"",v:{}},members=[],stops=[];
-const el=(t,x)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;return e};
+let en=false;try{en=localStorage.getItem("lang")==="en"}catch(e){}
+const T=(a,b)=>en?b:a;
+const EN={"çekiç":"Hammer","altın":"Gold","elmas":"Gem","yumurta":"Egg","beceri bileti":"Skill ticket","zindanı":"Dungeon key","birleştirilecek beceri":"Skills to merge","binek anahtarı":"Mount key","binek geçişi":"Mount merge","yumurta sefer":"Eggshell","birleştirilecek yumurta":"Birleştirilecek yumurtalar","yeşil tüp":"Yeşil iksir"};
+let cols=["Çekiç","Altın","Elmas","Yumurta","Beceri bileti","Zindan anahtarı"],labels={},goals={},roles={},mine={name:"",v:{}},members=[],stops=[],leader=false,key=null,asc=false;
+const name=c=>labels[c]||c,show=c=>en&&EN[name(c).trim().toLocaleLowerCase("tr")]||name(c);
+const el = (t, x) => { const e = document.createElement(t); if (x != null) e.textContent = x; return e };
 const say=x=>$("msg").textContent=x;
-const err=e=>say("İşlem yapılamadı: "+(e.code||e.message));
-function form(){
-  const field=(text,key,val,num)=>{const l=el("label",text),i=el("input");i.value=val??"";i.dataset.k=key;if(num){i.type="number";i.min=0}else i.maxLength=30;i.oninput=read;l.append(i);return l};
-  $("form").replaceChildren(field("Oyundaki adın","",mine.name),...cols.map(c=>field(c,c,mine.v[c],true)));
+const err=e=>say(T("İşlem yapılamadı: ","Bir şeyler ters gitti: ")+(e.code||e.message));
+const num=n=>(n||0).toLocaleString("tr");
+const day=t=>new Date(t+3*3600e3).toISOString().slice(0,10);
+const week=t=>Math.floor((Math.floor((t+3*3600e3)/864e5)+3)/7);
+const btn = (metin, fn) => {const b = el("düğme", metin); b.onclick = fn; return b };
+document.querySelectorAll("[data-t]").forEach(e=>e.textContent=T(...e.dataset.t.split("|")));
+document.querySelector("h1").textContent=T("Klan Kaynak Takibi","Klan Kaynak Takibi");
+$("find").placeholder=T("Üye ara","Üye ara");$("noteIn").placeholder=T("Duyuru yaz","Duyuru");
+$("num").placeholder=T("Hedef (0 kaldırır)","Hedef (0 kaldırır)");$("res").placeholder=T("Yeni kaynak adı","Yeni kaynak adı");
+$("lang").textContent=en?"TR":"EN";
+$("lang").onclick=()=>{try{localStorage.setItem("lang",en?"tr":"en")}catch(e){}location.reload()};
+form fonksiyonu(){
+  const field=(text,k,val,isNum)=>{const l=el("label",text),i=el("input");i.value=val???";i.dataset.k=k;if(isNum){i.type="number";i.min=0}else i.maxLength=30;i.oninput=read;l.append(i);return l};
+  $("form").replaceChildren(field(T("Oyun adın","Oyun adınız"),"",mine.name),...cols.map(c=>field(show(c),c,mine.v[c],true)));
 }
-function read(){for(const i of $("form").querySelectorAll("input")){const k=i.dataset.k;if(!k)mine.name=i.value.trim();else if(i.value==="")delete mine.v[k];else mine.v[k]=Math.max(0,+i.value||0)}}
+fonksiyon okuma(){for(const i of $("form").querySelectorAll("input")){const k=i.dataset.k;if(!k)mine.name=i.value.trim();else if(i.value==="")delete mine.v[k];else mine.v[k]=Math.max(0,+i.value||0)}}
 function table(){
-  const row=(cells,t="td")=>{const r=el("tr");r.append(...cells.map(c=>c instanceof Node?c:el(t,c)));return r};
-  const rows=members.map(m=>{const b=el("button","Sil"),td=el("td");b.onclick=()=>{if(confirm(m.name+" kaydı silinsin mi?"))db.doc("members/"+m.id).delete().catch(err)};td.append(b);
-    return row([m.name,...cols.map(c=>(m.v[c]||0).toLocaleString("tr")),td])});
-  $("table").replaceChildren(row(["Üye",...cols,""],"th"),...rows,row(["Toplam",...cols.map(c=>members.reduce((s,m)=>s+(m.v[c]||0),0).toLocaleString("tr")),""],"th"));
+  const ms=m=>m.at?m.at.toMillis():0,val=m=>key==="@at"?ms(m):(mv[key]||0);
+  if(key)members.sort((a,b)=>(key==="@name"?a.name.localeCompare(b.name,"tr"):val(a)-val(b))*(asc?1:-1));
+  const head=el("tr");
+  [["@name",T("Üye"","Üye")],["@at",T("Son giriş"","Son giriş")],...cols.map(c=>[c,show(c)])].forEach(([k,t])=>{
+    const th = el("th", t + (k === key?(asc? ▲":" ▼") : "")); th.onclick = () => {asc = k === key?!asc : k ==="@name"; key = k; table() }; head.append(th) });
+  const done=m=>ms(m)&&week(ms(m))===week(Date.now());
+  const q=$("find").value.toLocaleLowerCase("tr");
+  const rows=members.map(m=>{
+    const r=el("tr");r.style.color=done(m)?"":"#ff7b7b";r.hidden=!m.name.toLocaleLowerCase("tr").includes(q);
+    r.append(el("td",m.name),el("td",m.at?m.at.toDate().toLocaleString("tr",{dateStyle:"short",timeStyle:"short"}):"—"));
+    cols.forEach(c=>{const td=el("td",num(mv[c])),d=mp?(mv[c]||0)-(mp[c]||0):0;
+      if(d){const s=el("small",(d>0?" +":" ")+num(d));s.style.color=d>0?"#7ddc8a":"#ffb020";td.append(s)}r.append(td)});
+    if(leader){const td=el("td");
+      if(m.id!==auth.currentUser.uid)td.append(btn(roller[m.id]?T("Yetkiyi al","Yardımcıyı kaldır"):T("Yardımcı yap","Yardımcıyı ekle"),()=>{
+        Eğer rollerin kimliği 3'ten büyük veya eşitse, "En fazla 3 yardımcı olabilir." şeklinde bir uyarı döndürün.
+        const d=db.doc("roles/"+m.id);(roles[m.id]?d.delete():d.set({r:"yardimci"})).catch(err)}));
+      td.append(btn(T("Sil","Delete"),()=>{if(!confirm(m.name+T(" kaydı silinsin mi?"",": delete?")))return;
+        (roles[m.id]?db.doc("roles/"+m.id).delete():Promise.resolve()).then(()=>db.doc("members/"+m.id).delete()).catch(err)}));
+      r.append(td)}
+    return r});
+  const sum=c=>members.reduce((s,m)=>s+(mv[c]||0),0);
+  const total=el("tr");total.append(el("th",T("Toplam","Total")),el("th"),...cols.map(c=>el("th",num(sum(c)))));
+  $("table").replaceChildren(head,...rows,total);
+  $("info").textContent=T("Bu hafta giriş yapmayan: ","Bu hafta girilmedi: ")+members.filter(m=>!done(m)).length;
+  $("goals").replaceChildren(...cols.filter(c=>goals[c]>0).map(c=>{
+    const d=el("div"),p=el("progress"),s=sum(c);p.max=goals[c];p.value=Math.min(s,goals[c]);
+    d.append(el("div",show(c)+": "+num(s)+" / "+num(goals[c])+" (%"+Math.floor(s*100/goals[c])+")"),p);return d}));
 }
-$("in").onclick=()=>auth.signInWithEmailAndPassword($("mail").value,$("pass").value).catch(err);
-$("up").onclick=()=>auth.createUserWithEmailAndPassword($("mail").value,$("pass").value).catch(err);
-$("forgot").onclick=()=>auth.sendPasswordResetEmail($("mail").value).then(()=>say("Sıfırlama e-postası gönderildi.")).catch(err);
-$("out").onclick=()=>auth.signOut();
-$("save").onclick=()=>{read();if(!mine.name)return say("Önce adını yaz.");db.doc("members/"+auth.currentUser.uid).set(mine).then(()=>say("Kaydedildi."),err)};
-$("add").onclick=()=>{const n=$("res").value.trim();if(!n||cols.includes(n))return;db.doc("config/cols").set({cols:[...cols,n]}).then(()=>$("res").value="",err)};
-$("gone").onclick=async()=>{if(!confirm("Hesabın ve kayıtların silinsin mi?"))return;try{const u=auth.currentUser;await u.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(u.email,prompt("Şifreni tekrar yaz")||""));await db.doc("members/"+u.uid).delete();await u.delete();say("Hesabın silindi.")}catch(e){err(e)}};
-auth.onAuthStateChanged(async u=>{
-  stops.forEach(s=>s());stops=[];mine={name:"",v:{}};members=[];say("");
-  $("login").hidden=!!u;$("app").hidden=!u;$("admin").hidden=true;if(!u)return;
-  try{
-    const d=await db.doc("members/"+u.uid).get();if(d.exists)mine=d.data();form();
-    stops.push(db.doc("config/cols").onSnapshot(s=>{if(s.exists){read();cols=s.data().cols;form();table()}},err));
-    if((await db.doc("admins/"+u.uid).get()).exists){$("admin").hidden=false;
-      stops.push(db.collection("members").onSnapshot(q=>{members=q.docs.map(x=>({id:x.id,...x.data()}));table()},err))}
-  }catch(e){err(e)}
-});
-if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js");
-</script></body></html>
-<script>
-let labels={};
-const lab=c=>labels[c]||c;
-form=function(){
-  const f=(text,key,val,num)=>{const l=el("label",text),i=el("input");i.value=val??"";i.dataset.k=key;if(num){i.type="number";i.min=0}else i.maxLength=30;i.oninput=read;l.append(i);return l};
-  $("form").replaceChildren(f("Oyundaki adın","",mine.name),...cols.map(c=>f(lab(c),c,mine.v[c],true)));
-};
-table=function(){
-  const row=(cells,t="td")=>{const r=el("tr");r.append(...cells.map(x=>x instanceof Node?x:el(t,x)));return r};
-  const rows=members.map(m=>{const b=el("button","Sil"),td=el("td");b.onclick=()=>{if(confirm(m.name+" kaydı silinsin mi?"))db.doc("members/"+m.id).delete().catch(err)};td.append(b);
-    return row([m.name,...cols.map(c=>(m.v[c]||0).toLocaleString("tr")),td])});
-  $("table").replaceChildren(row(["Üye",...cols.map(lab),""],"th"),...rows,row(["Toplam",...cols.map(c=>members.reduce((s,m)=>s+(m.v[c]||0),0).toLocaleString("tr")),""],"th"));
-};
-const heads=el("div");$("admin").append(el("h2","Kaynak başlıkları"),heads);
+fonksiyon seçenekleri(){
+  const old=$("pick").value;
+  $("pick").replaceChildren(...cols.map(c=>{const o=el("option",show(c));o.value=c;return o}));
+  if(cols.includes(old))$("pick").value=old;
+}
 const put=list=>db.doc("config/cols").set({cols:list,labels}).catch(err);
-function editor(){
-  heads.replaceChildren(...cols.map(c=>{
-    const d=el("div"),i=el("input"),s=el("button","Adı kaydet"),x=el("button","Sil");
-    i.value=lab(c);i.maxLength=20;
-    s.onclick=()=>{const n=i.value.trim();if(n){labels[c]=n;put(cols)}};
-    x.onclick=()=>{if(confirm(lab(c)+" başlığı silinsin mi?"))put(cols.filter(k=>k!==c))};
-    d.append(i,s,x);return d;
-  }));
+editör fonksiyonu(){
+  $("heads").replaceChildren(...cols.map(c=>{
+    const d=el("div"),i=el("input");i.value=name(c);i.maxLength=30;
+    d.append(i,btn(T("Adı kaydet","Adı kaydet"),()=>{const n=i.value.trim();if(n){labels[c]=n;put(cols)}}),
+      btn(T("Sil","Delete"),()=>{if(confirm(name(c)+T(" başlığın silinsin mi?",": delete?")))put(cols.filter(k=>k!==c))}));
+    return d}));
 }
-$("add").onclick=()=>{const n=$("res").value.trim();if(!n||cols.some(c=>lab(c)===n))return;const k=cols.includes(n)?n+"_"+Date.now():n;labels[k]=n;put([...cols,k]);$("res").value=""};
-auth.onAuthStateChanged(u=>{
-  if(!u)return;
-  stops.push(db.doc("config/cols").onSnapshot(s=>{
-    if(s.exists){read();labels=s.data().labels||{};cols=s.data().cols;form();table()}
-    editor();
-  },err));
-});
-</script>
-<script>
-(()=>{
-let lang="tr";try{lang=localStorage.getItem("lang")||"tr"}catch(e){}
-const b=document.createElement("button");
-b.textContent=lang==="tr"?"EN":"TR";b.style.float="right";
-b.onclick=()=>{try{localStorage.setItem("lang",lang==="tr"?"en":"tr")}catch(e){}location.reload()};
-document.body.prepend(b);
-if(lang!=="en")return;
-const d={"Klan Kaynak Takibi":"Clan Resource Tracker","E-posta":"Email","Şifre (en az 6 karakter)":"Password (min. 6 characters)","Giriş yap":"Sign in","Hesap oluştur":"Create account","Şifremi unuttum":"Forgot password","Kaynaklarım":"My resources","Oyundaki adın":"Your game name","Kaydet":"Save","Çıkış yap":"Sign out","Hesabımı sil":"Delete my account","Tüm üyeler":"All members","Kaynak ekle":"Add resource","Kaynak başlıkları":"Resource names","Adı kaydet":"Save name","Sil":"Delete","Üye":"Member","Toplam":"Total","Gizlilik politikası":"Privacy policy","Çekiç":"Hammer","Altın":"Gold","Elmas":"Gem","Yumurta":"Egg","Beceri bileti":"Skill ticket","Zindan anahtarı":"Dungeon key","Kaydedildi.":"Saved.","Önce adını yaz.":"Enter your name first.","Sıfırlama e-postası gönderildi.":"Password reset email sent.","Hesabın silindi.":"Your account was deleted."};
-const tr=s=>d[s]||s.replace("İşlem yapılamadı:","Something went wrong:");
-const run=()=>{
-  document.querySelectorAll("h1,h2,label,button,th,a,#msg").forEach(e=>e.childNodes.forEach(n=>{if(n.nodeType===3){const t=tr(n.nodeValue);if(t!==n.nodeValue)n.nodeValue=t}}));
-  const r=document.getElementById("res");if(r)r.placeholder="New resource name";
-};
-new MutationObserver(run).observe(document.body,{childList:true,subtree:true});
-run();
-const c=window.confirm.bind(window),p=window.prompt.bind(window);
-window.confirm=m=>c(m.replace("Hesabın ve kayıtların silinsin mi?","Delete your account and data?").replace(/(.*) (kaydı|başlığı) silinsin mi\?/,"Delete $1?"));
-window.prompt=()=>p("Type your password again");
-})();
-</script>
-<script>
-(()=>{
-let lang;try{lang=localStorage.getItem("lang")}catch(e){}
-if(lang!=="en")return;
-const d={"çekiç":"Hammer","beceri bileti":"Skill ticket","birleştirilecek beceri":"Skills to merge","binek anahtarı":"Mount key","binek birleştirme":"Mount merge","yumurta":"Egg","yumurta kabuğu":"Eggshell","birleştirilecek yumurta":"Eggs to merge","yeşil tüp":"Green potion"};
-const run=()=>document.querySelectorAll("label,th").forEach(e=>e.childNodes.forEach(n=>{
-  if(n.nodeType!==3)return;
-  const t=d[n.nodeValue.trim().toLocaleLowerCase("tr")];
-  if(t)n.nodeValue=t;
-}));
-new MutationObserver(run).observe(document.body,{childList:true,subtree:true});
-run();
-})();
-</script>
-<script>
-document.addEventListener("focusin",e=>{
-  if(e.target.matches("#admin input"))e.target.maxLength=30;
-});
-</script>
-<script>
-$("save").onclick=()=>{
-  read();
-  if(!mine.name)return say("Önce adını yaz.");
-  db.doc("members/"+auth.currentUser.uid)
-    .set({...mine,at:firebase.firestore.FieldValue.serverTimestamp()})
-    .then(()=>say("Kaydedildi."),err);
-};
-const oldTable=table;
-table=function(){
-  oldTable();
-  let en=false;try{en=localStorage.getItem("lang")==="en"}catch(e){}
-  const rows=$("table").rows;
-  [...rows].forEach((r,i)=>{
-    const head=i===0,total=i===rows.length-1;
-    const c=document.createElement(head?"th":"td");
-    if(head)c.textContent=en?"Last entry":"Son giriş";
-    else if(!total){
-      const at=members[i-1].at;
-      c.textContent=at?at.toDate().toLocaleString("tr",{dateStyle:"short",timeStyle:"short"}):"—";
-    }
-    r.insertBefore(c,r.cells[1]);
-  });
-};
-</script>
-<script>
-document.getElementById("table").addEventListener("click",e=>{
-  const t=e.target.textContent;
-  if(t!=="Yardımcı yap"&&t!=="Make helper")return;
-  const n=[...document.querySelectorAll("#table button")]
-    .filter(b=>b.textContent==="Yetkiyi al"||b.textContent==="Remove helper").length;
-  if(n>=3){
-    e.stopPropagation();
-    alert(t==="Make helper"?"You can have at most 3 helpers.":"En fazla 3 yardımcı olabilir.");
-  }
-},true);
-</script>
-<script>
-(()=>{
-let en=false;try{en=localStorage.getItem("lang")==="en"}catch(e){}
-let key=null,asc=false;
-const find=el("input"),info=el("p");
-find.placeholder=en?"Search member":"Üye ara";
-document.querySelector("#admin .wrap").prepend(find,info);
-const day=t=>new Date(t+3*3600e3).toISOString().slice(0,10);
-const today=m=>m.at&&day(m.at.toMillis())===day(Date.now());
-const low=s=>(s||"").toLocaleLowerCase("tr");
-const val=(m,k)=>k==="@at"?(m.at?m.at.toMillis():0):(m.v[k]||0);
-const filter=()=>[...$("table").rows].slice(1,-1).forEach((r,i)=>r.hidden=!low(members[i].name).includes(low(find.value)));
-find.oninput=filter;
-const base=table;
-table=function(){
-  if(key)members.sort((a,b)=>(key==="@name"?a.name.localeCompare(b.name,"tr"):val(a,key)-val(b,key))*(asc?1:-1));
-  base();
-  const rows=[...$("table").rows];
-  if(!rows.length)return;
-  [...rows[0].cells].forEach((c,j)=>{
-    const k=j===0?"@name":j===1?"@at":cols[j-2];
-    if(!k)return;
-    c.style.cursor="pointer";
-    c.style.textDecoration=k===key?"underline":"";
-    c.onclick=()=>{asc=k===key?!asc:k==="@name";key=k;table()};
-  });
-  rows.slice(1,-1).forEach((r,i)=>r.style.color=today(members[i])?"":"#ff7b7b");
-  info.textContent=(en?"Not entered today: ":"Bugün giriş yapmayan: ")+members.filter(m=>!today(m)).length;
-  filter();
-};
-})();
-</script>
-<script>
-(()=>{
-let en=false;try{en=localStorage.getItem("lang")==="en"}catch(e){}
-const day=t=>new Date(t+3*3600e3).toISOString().slice(0,10);
+$("add").onclick=()=>{const n=$("res").value.trim();if(!n||cols.some(c=>name(c)===n))return;const k=cols.includes(n)?n+"_"+Date.now():n;labels[k]=n;put([...cols,k]);$("res").value=""};
+$("find").oninput=table;
+$("post").onclick=()=>db.doc("config/note").set({text:$("noteIn").value.trim()}).then(()=>say(T("Duyuru kaydedildi.")),err);
+$("goal").onclick=()=>{if($("num").value==="")return;db.doc("config/goals").set({g:{...goals,[$("pick").value]:Math.max(0,+$("num").value||0)}}).then(()=>$("num").value="",err)};
 $("save").onclick=async()=>{
-  read();
-  if(!mine.name)return say("Önce adını yaz.");
-  const u=auth.currentUser.uid,ref=db.doc("members/"+u);
+  read();if(!mine.name)return say(T("Önce adınızı yazın.","Önce adınızı girin."));
+  const ref=db.doc("members/"+auth.currentUser.uid);
   try{
-    const admin=(await db.doc("admins/"+u).get()).exists;
     const o=(await ref.get({source:"server"})).data();
-    let n=0;
-    if(!admin){
-      n=o&&o.at&&day(o.at.toMillis())===day(Date.now())?(o.n||0)+1:1;
-      if(n>2)return say(en?"You have used both entries for today.":"Bugünkü 2 giriş hakkını kullandın.");
-    }
-    await ref.set({name:mine.name,v:mine.v,p:o?o.v:{},at:firebase.firestore.FieldValue.serverTimestamp(),n});
-    say(admin?"Kaydedildi.":(en?"Saved. Today's entries: ":"Kaydedildi. Bugünkü giriş: ")+n+"/2");
+    n=0 olsun;
+    if(!leader){n=o&&o.at&&day(o.at.toMillis())===day(Date.now())?(on||0)+1:1;
+      if(n>2)return say(T("Bugünkü 2 giriş parası kullanıldı.","Bugün için her iki girişi de kullandınız.")}
+    await ref.set({name:mine.name,v:mine.v,p:o?ov:{},at:firebase.firestore.FieldValue.serverTimestamp(),n});
+    say(T("Kaydedildi.","Kaydedildi.")+(leader?"":" "+n+"/2"));
   }catch(e){err(e)}
 };
-const base=table;
-table=function(){
-  base();
-  [...$("table").rows].slice(1,-1).forEach((r,i)=>{
-    const m=members[i];
-    if(!m.p)return;
-    cols.forEach((c,j)=>{
-      const d=(m.v[c]||0)-(m.p[c]||0);
-      if(!d)return;
-      const s=el("small",(d>0?" +":" ")+d.toLocaleString("tr"));
-      s.style.color=d>0?"#7ddc8a":"#ffb020";
-      r.cells[j+2].append(s);
-    });
-  });
-};
-})();
-</script>
-<script>
-(()=>{
-let en=false;try{en=localStorage.getItem("lang")==="en"}catch(e){}
-const note=el("p"),input=el("input"),send=el("button",en?"Post announcement":"Duyuruyu yayınla"),box=el("div");
-note.style.cssText="border:2px solid #ff8a4c;border-radius:4px;padding:10px;white-space:pre-wrap";
-input.placeholder=en?"Announcement":"Duyuru yaz";
-input.maxLength=300;input.style.width="100%";
-box.append(input,send);
-note.hidden=box.hidden=true;
-$("app").prepend(note,box);
-send.onclick=()=>db.doc("config/note").set({text:input.value.trim()})
-  .then(()=>say(en?"Announcement saved.":"Duyuru kaydedildi."),err);
+const creds=()=>[$("mail").value.trim(),$("pass").value];
+$("in").onclick=()=>auth.signInWithEmailAndPassword(...creds()).catch(err);
+$("up").onclick=()=>auth.createUserWithEmailAndPassword(...creds()).catch(err);
+$("forgot").onclick=()=>auth.sendPasswordResetEmail($("mail").value.trim()).then(()=>say(T("Sıfırlama e-postası gönderildi."),Catch(err);
+$("out").onclick=()=>auth.signOut();
 auth.onAuthStateChanged(async u=>{
-  note.hidden=box.hidden=true;input.value="";
+  stops.forEach(s=>s());stops=[];mine={name:"",v:{}};members=[];roles={};goals={};leader=false;say("");
+  $("login").hidden=!!u;$("app").hidden=!u;$("admin").hidden=true;$("note").hidden=true;
+  document.querySelectorAll(".lead").forEach(e=>e.hidden=true);
   if(!u)return;
-  stops.push(db.doc("config/note").onSnapshot(s=>{
-    const t=s.exists?s.data().text:"";
-    note.textContent="📢 "+t;note.hidden=!t;input.value=t;
-  },err));
-  try{box.hidden=!(await db.doc("admins/"+u.uid).get()).exists}catch(e){err(e)}
+  const watch=(ref,fn)=>stops.push(ref.onSnapshot(fn,err));
+  try{
+    const d=await db.doc("members/"+u.uid).get();if(d.exists)mine={name:d.data().name,v:{...d.data().v}};
+    form();options();
+    leader=(await db.doc("admins/"+u.uid).get()).exists;
+    const helper=!leader&&(await db.doc("roles/"+u.uid).get()).exists;
+    document.querySelectorAll(".lead").forEach(e=>e.hidden=!leader);
+    watch(db.doc("config/cols"),s=>{if(s.exists){read();cols=s.data().cols;labels=s.data().labels||{};form()}options();editor();if(leader||helper)table()});
+    watch(db.doc("config/note"),s=>{const t=s.exists?s.data().text:"";$("note").textContent="📢 "+t;$("note").hidden=!t;$("noteIn").value=t});
+    if(leader||helper){$("admin").hidden=false;
+      watch(db.doc("config/goals"),s=>{goals=s.exists?s.data().g:{};table()});
+      watch(db.collection("members"),q=>{members=q.docs.map(x=>({id:x.id,...x.data()}));table()})}
+    if(leader)watch(db.collection("roles"),q=>{roles={};q.docs.forEach(x=>roles[x.id]=true);table()});
+  }catch(e){err(e)}
 });
-})();
-</script>
-<script>
-(()=>{
-let en=false;try{en=localStorage.getItem("lang")==="en"}catch(e){}
-const week=t=>Math.floor((Math.floor((t+3*3600e3)/86400e3)+3)/7);
-const done=m=>m.at&&week(m.at.toMillis())===week(Date.now());
-const base=table;
-table=function(){
-  base();
-  [...$("table").rows].slice(1,-1).forEach((r,i)=>r.style.color=done(members[i])?"":"#ff7b7b");
-  const info=document.querySelector("#admin .wrap > p");
-  if(info)info.textContent=(en?"Not entered this week: ":"Bu hafta giriş yapmayan: ")+members.filter(m=>!done(m)).length;
-};
-})();
-</script>
+</script></body></html>

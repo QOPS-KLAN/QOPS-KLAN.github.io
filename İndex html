@@ -1,0 +1,65 @@
+<!doctype html><html lang="tr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#25303f"><link rel="manifest" href="manifest.json"><title>Klan Kaynak Takibi</title>
+<style>
+body{margin:0 auto;max-width:900px;padding:16px;font:16px system-ui,sans-serif;background:#25303f;color:#f1f3f6}
+h1{border-bottom:4px solid #ff8a4c;padding-bottom:8px}
+input,button{font:inherit;padding:10px;border-radius:4px;border:1px solid #66758c;background:#323f52;color:inherit;box-sizing:border-box}
+button{font-weight:700;margin:4px 4px 4px 0}
+label{display:block;margin:8px 0}label input{width:100%}
+.wrap{overflow-x:auto}td,th{padding:8px;border-bottom:1px solid #66758c;white-space:nowrap;text-align:left}
+[hidden]{display:none!important}a{color:#ff8a4c}
+</style></head><body>
+<h1>Klan Kaynak Takibi</h1><p id="msg" role="status"></p>
+<section id="login"><label>E-posta<input id="mail" type="email"></label><label>Şifre (en az 6 karakter)<input id="pass" type="password"></label>
+<button id="in">Giriş yap</button><button id="up">Hesap oluştur</button><button id="forgot">Şifremi unuttum</button></section>
+<section id="app" hidden><h2>Kaynaklarım</h2><div id="form"></div><button id="save">Kaydet</button><button id="out">Çıkış yap</button><button id="gone">Hesabımı sil</button>
+<div id="admin" hidden><h2>Tüm üyeler</h2><div class="wrap"><table id="table"></table></div>
+<input id="res" placeholder="Yeni kaynak adı" maxlength="20"><button id="add">Kaynak ekle</button></div></section>
+<p><a href="gizlilik.html">Gizlilik politikası</a></p>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+const firebaseConfig = {
+  apiKey: "AIzaSyALn7cuN-agxY51OILxb0VeJ3nGtl0guwg",
+  authDomain: "forgemaster-kaynak-takibi.firebaseapp.com",
+  projectId: "forgemaster-kaynak-takibi",
+  appId: "1:774939653463:web:ed35e2cd1510deac463a12"
+};
+firebase.initializeApp(firebaseConfig);
+const auth=firebase.auth(),db=firebase.firestore(),$=id=>document.getElementById(id);
+let cols=["Çekiç","Altın","Elmas","Yumurta","Beceri bileti","Zindan anahtarı"],mine={name:"",v:{}},members=[],stops=[];
+const el=(t,x)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;return e};
+const say=x=>$("msg").textContent=x;
+const err=e=>say("İşlem yapılamadı: "+(e.code||e.message));
+function form(){
+  const field=(text,key,val,num)=>{const l=el("label",text),i=el("input");i.value=val??"";i.dataset.k=key;if(num){i.type="number";i.min=0}else i.maxLength=30;i.oninput=read;l.append(i);return l};
+  $("form").replaceChildren(field("Oyundaki adın","",mine.name),...cols.map(c=>field(c,c,mine.v[c],true)));
+}
+function read(){for(const i of $("form").querySelectorAll("input")){const k=i.dataset.k;if(!k)mine.name=i.value.trim();else if(i.value==="")delete mine.v[k];else mine.v[k]=Math.max(0,+i.value||0)}}
+function table(){
+  const row=(cells,t="td")=>{const r=el("tr");r.append(...cells.map(c=>c instanceof Node?c:el(t,c)));return r};
+  const rows=members.map(m=>{const b=el("button","Sil"),td=el("td");b.onclick=()=>{if(confirm(m.name+" kaydı silinsin mi?"))db.doc("members/"+m.id).delete().catch(err)};td.append(b);
+    return row([m.name,...cols.map(c=>(m.v[c]||0).toLocaleString("tr")),td])});
+  $("table").replaceChildren(row(["Üye",...cols,""],"th"),...rows,row(["Toplam",...cols.map(c=>members.reduce((s,m)=>s+(m.v[c]||0),0).toLocaleString("tr")),""],"th"));
+}
+$("in").onclick=()=>auth.signInWithEmailAndPassword($("mail").value,$("pass").value).catch(err);
+$("up").onclick=()=>auth.createUserWithEmailAndPassword($("mail").value,$("pass").value).catch(err);
+$("forgot").onclick=()=>auth.sendPasswordResetEmail($("mail").value).then(()=>say("Sıfırlama e-postası gönderildi.")).catch(err);
+$("out").onclick=()=>auth.signOut();
+$("save").onclick=()=>{read();if(!mine.name)return say("Önce adını yaz.");db.doc("members/"+auth.currentUser.uid).set(mine).then(()=>say("Kaydedildi."),err)};
+$("add").onclick=()=>{const n=$("res").value.trim();if(!n||cols.includes(n))return;db.doc("config/cols").set({cols:[...cols,n]}).then(()=>$("res").value="",err)};
+$("gone").onclick=async()=>{if(!confirm("Hesabın ve kayıtların silinsin mi?"))return;try{const u=auth.currentUser;await u.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(u.email,prompt("Şifreni tekrar yaz")||""));await db.doc("members/"+u.uid).delete();await u.delete();say("Hesabın silindi.")}catch(e){err(e)}};
+auth.onAuthStateChanged(async u=>{
+  stops.forEach(s=>s());stops=[];mine={name:"",v:{}};members=[];say("");
+  $("login").hidden=!!u;$("app").hidden=!u;$("admin").hidden=true;if(!u)return;
+  try{
+    const d=await db.doc("members/"+u.uid).get();if(d.exists)mine=d.data();form();
+    stops.push(db.doc("config/cols").onSnapshot(s=>{if(s.exists){read();cols=s.data().cols;form();table()}},err));
+    if((await db.doc("admins/"+u.uid).get()).exists){$("admin").hidden=false;
+      stops.push(db.collection("members").onSnapshot(q=>{members=q.docs.map(x=>({id:x.id,...x.data()}));table()},err))}
+  }catch(e){err(e)}
+});
+if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js");
+</script></body></html>

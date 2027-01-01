@@ -96,3 +96,24 @@ auth.onAuthStateChanged(u=>{
   },err));
 });
 </script>
+<script>
+(()=>{
+let lang="tr";try{lang=localStorage.getItem("lang")||"tr"}catch(e){}
+const b=document.createElement("button");
+b.textContent=lang==="tr"?"EN":"TR";b.style.float="right";
+b.onclick=()=>{try{localStorage.setItem("lang",lang==="tr"?"en":"tr")}catch(e){}location.reload()};
+document.body.prepend(b);
+if(lang!=="en")return;
+const d={"Klan Kaynak Takibi":"Clan Resource Tracker","E-posta":"Email","Şifre (en az 6 karakter)":"Password (min. 6 characters)","Giriş yap":"Sign in","Hesap oluştur":"Create account","Şifremi unuttum":"Forgot password","Kaynaklarım":"My resources","Oyundaki adın":"Your game name","Kaydet":"Save","Çıkış yap":"Sign out","Hesabımı sil":"Delete my account","Tüm üyeler":"All members","Kaynak ekle":"Add resource","Kaynak başlıkları":"Resource names","Adı kaydet":"Save name","Sil":"Delete","Üye":"Member","Toplam":"Total","Gizlilik politikası":"Privacy policy","Çekiç":"Hammer","Altın":"Gold","Elmas":"Gem","Yumurta":"Egg","Beceri bileti":"Skill ticket","Zindan anahtarı":"Dungeon key","Kaydedildi.":"Saved.","Önce adını yaz.":"Enter your name first.","Sıfırlama e-postası gönderildi.":"Password reset email sent.","Hesabın silindi.":"Your account was deleted."};
+const tr=s=>d[s]||s.replace("İşlem yapılamadı:","Something went wrong:");
+const run=()=>{
+  document.querySelectorAll("h1,h2,label,button,th,a,#msg").forEach(e=>e.childNodes.forEach(n=>{if(n.nodeType===3){const t=tr(n.nodeValue);if(t!==n.nodeValue)n.nodeValue=t}}));
+  const r=document.getElementById("res");if(r)r.placeholder="New resource name";
+};
+new MutationObserver(run).observe(document.body,{childList:true,subtree:true});
+run();
+const c=window.confirm.bind(window),p=window.prompt.bind(window);
+window.confirm=m=>c(m.replace("Hesabın ve kayıtların silinsin mi?","Delete your account and data?").replace(/(.*) (kaydı|başlığı) silinsin mi\?/,"Delete $1?"));
+window.prompt=()=>p("Type your password again");
+})();
+</script>

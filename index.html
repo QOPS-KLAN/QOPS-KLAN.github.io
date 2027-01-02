@@ -517,7 +517,7 @@ l1.append(cost);l2.append(age);
 const mc=el("input"),mn=el("input");mc.type=mn.type="number";mc.min=mn.min=0;mc.style.cssText=mn.style.cssText=cost.style.cssText;
 const l3=el("label",T("Binek \"Çağır\" düğmesinde yazan anahtar sayısı","Keys shown on the mount \"Summon\" button")),l4=el("label",T("O düğme kaç binek çağırıyor? (x1, x5 …)","How many mounts does that button summon? (x1, x5 …)"));
 l3.append(mc);l4.append(mn);
-my.append(myHead,el("p",T("Bu bilgiler yalnızca sana aittir; puanın bunlara göre hesaplanır.","These are your own values; your points are calculated from them.")),l1,l3,l4,l2,el("small",T("Değiştirdikten sonra Kaydet'e bas.","Press Save after changing.")),el("div"),total);
+my.append(myHead,el("p",T("Kendi değerlerini gir; puanın bunlara göre hesaplanır. Bunları sen ve yöneticiler görür.","Enter your own values; your points are calculated from them. You and the admins can see them.")),l1,l3,l4,l2,el("small",T("Değiştirdikten sonra Kaydet'e bas.","Press Save after changing.")),el("div"),total);
 document.getElementById("save").before(my);
 const mineDraw=()=>total.textContent=T("Benim tahmini puanım: ","My estimated points: ")+num(points(mine.v,mine.r));
 const typed=()=>{mine.r={...mine.r,s:+cost.value>=50&&+cost.value<=200?+cost.value:0,h:+age.value||0,mc:Math.max(0,+mc.value||0),mn:Math.max(0,+mn.value||0)};mineDraw()};

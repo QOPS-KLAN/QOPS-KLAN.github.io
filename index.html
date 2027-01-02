@@ -167,13 +167,14 @@ auth.onAuthStateChanged(async u=>{
 (()=>{
 let en=false;try{en=localStorage.getItem("lang")==="en"}catch(e){}
 const V="https://www.gstatic.com/firebasejs/13.5.1/";
-const ITEMS={"yumurta kabuğu":"eggshell","çekiç":"hammer","beceri bileti":"skillTicket","binek anahtarı":"mountKey","yeşil tüp":"greenPotion"};
+const ITEMS={"yumurta kabuğu":"eggshell","çekiç":"hammer","beceri bileti":"skillTicket","binek anahtarı":"mountKey","yeşil tüp":"greenPotion","güç puanı":"power"};
 const PROMPT=`These are screenshots from the mobile game Forge Master. Find the counter next to each of these icons:
 eggshell: broken eggshell icon with a green plus (pets screen). Not a whole egg.
 hammer: small hammer icon shown with the anvil.
 skillTicket: green ticket icon with a green plus (skills screen).
 mountKey: orange key with a green plus (mounts screen).
 greenPotion: test tube with green liquid.
+power: the player's total power, next to a crossed-swords icon under the player's own name. Ignore opponents and other players.
 Reply with JSON only. Use these keys, and copy each number exactly as written (for example "42.4k"). Leave out any item whose icon and number are not clearly visible. Never guess.`;
 const parse=s=>{
   const m=String(s).trim().toLowerCase().replace(/\s/g,"").match(/^([\d.,]+)([kmb]?)$/);

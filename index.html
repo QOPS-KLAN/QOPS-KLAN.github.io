@@ -613,7 +613,7 @@ const above=[];for(const c of app.children){if(c===h2)break;above.push(c)}
 for(const c of above){if(c.id!=="note")admin.parentNode===app?app.insertBefore(c,admin):app.append(c)}
 // Kaynaklarım kapalı gelsin
 const first=above.find(c=>c.id!=="note")||admin,wrap=document.createElement("details"),sum=document.createElement("summary");
-wrap.id="res";h2.before(wrap);wrap.append(sum);sum.append(h2);
+wrap.id="myres";h2.before(wrap);wrap.append(sum);sum.append(h2);
 while(wrap.nextSibling&&wrap.nextSibling!==first)wrap.append(wrap.nextSibling);
 auth.onAuthStateChanged(()=>{wrap.open=false});
 // Benim bölümüm, Kaynaklarım'ın sağında
@@ -644,8 +644,8 @@ document.addEventListener("qops-filled",()=>{wrap.open=true});
 #pair>details>summary::-webkit-details-marker{display:none}
 #pair>details>summary::before{content:"▶";font-size:12px}
 #pair>details[open]>summary::before{content:"▼"}
-#res>summary h2{margin:0;font-size:15px}
-#res[open],#mysec[open]{padding:0 10px 10px}
-#res[open]>summary,#mysec[open]>summary{padding:0}
+#myres>summary h2{margin:0;font-size:15px}
+#myres[open],#mysec[open]{padding:0 10px 10px}
+#myres[open]>summary,#mysec[open]>summary{padding:0}
 </style>
 </body></html>

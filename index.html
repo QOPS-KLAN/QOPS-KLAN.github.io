@@ -178,6 +178,8 @@ greenPotion: test tube with green liquid.
 coins: the gold coin (crown) counter.
 gems: the pink diamond counter.
 power: the player's total power, next to a crossed-swords icon under the player's own name. Ignore opponents and other players.
+playerName: the player's own game name, shown at the top left of the main screen above their total power. Never another player's name, for example from chat or a ranking list.
+forgeLevel: the number on the player's own forge button next to the anvil (Turkish "Demirhane Seviye 32", English "Forge Level 32"). Give only the number. Not an item level such as "Sv. 74".
 skillCost: the ticket number written on the "Summon x5" button of the skills screen (not the ticket counter).
 mountCost and mountCount: on the mounts screen, the key number written on the "Summon" button and the x-multiplier on it (for example 46 and 1). Not the key counter.
 eggCost: the eggshell number written on the "Summon x1" button of the pets screen (not the eggshell counter). Omit it if the button shows another multiplier.
@@ -223,7 +225,11 @@ pick.onchange=async()=>{
       if(n===null)continue;
       input.value=n;input.style.borderColor="#7ddc8a";filled.push(show(k)+": "+num(n));
     }
+    const who=document.querySelector('#form input[data-k=""]'),pn=typeof data.playerName==="string"?data.playerName.trim().slice(0,30):"";
+    if(who&&!who.value.trim()&&pn){who.value=pn;who.style.borderColor="#7ddc8a";filled.push((en?"Name: ":"İsim: ")+pn)}
     read();
+    const fl=data.forgeLevel!=null?parse(String(data.forgeLevel).replace(/[^0-9]/g,"")):null;
+    if(fl>0&&fl<1000){mine.r={...mine.r,fl};filled.push((en?"Forge level: ":"Demirhane seviyesi: ")+fl)}
     const c=data.skillCost!=null?parse(data.skillCost):null;
     if(c>=50&&c<=200){mine.r={...mine.r,s:c};filled.push((en?"Summon cost: ":"Çağırma maliyeti: ")+c)}
     const mcost=data.mountCost!=null?parse(data.mountCost):null;

@@ -510,9 +510,10 @@ function draw(){
   if(!box.open)return;
   const ks=cols.filter(c=>key(c)!=="güç puanı");
   if(lead&&!dirty)fields.replaceChildren(...ks.map(c=>{const l=el("label",show(c)),i=el("input");i.type="number";i.min=0;i.step="any";i.value=rate(c);i.dataset.k=key(c);i.oninput=()=>dirty=true;l.append(i);return l}));
-  const rows=members.map(m=>({n:m.name,p:points(m.v,m.r)})).sort((a,b)=>b.p-a.p);
+  const forge=m=>m.r&&m.r.fl?T(" · Demirhane "," · Forge ")+m.r.fl:"";
+  const rows=members.map(m=>({n:m.name+forge(m),p:points(m.v,m.r)})).sort((a,b)=>b.p-a.p);
   const u=new Date().getUTCDay(),d=u===1?1:u===0?6:u-1;
-  const todays=d===6?[]:members.map(m=>({n:m.name,p:Math.round(cols.filter(c=>WAR[d].includes(key(c))).reduce((s,c)=>s+(m.v[c]||0)*dayRate(c,m.r,d),0))})).sort((a,b)=>b.p-a.p);
+  const todays=d===6?[]:members.map(m=>({n:m.name+forge(m),p:Math.round(cols.filter(c=>WAR[d].includes(key(c))).reduce((s,c)=>s+(m.v[c]||0)*dayRate(c,m.r,d),0))})).sort((a,b)=>b.p-a.p);
   const title=t=>{const h=el("h3",t);h.style.margin="12px 0 4px";return h};
   list.replaceChildren(title(d===6?T("⚔️ Bugün dövüş günü: kaynak puanı yok","⚔️ Fight day today: no resource points"):(u===1?T("⚔️ 1. gün (yarın) toplanabilecek puan","⚔️ Points available on day 1 (tomorrow)"):T("⚔️ Bugün (gün "+d+") toplanabilecek puan","⚔️ Points available today (day "+d+")"))),
     ...todays.map((x,i)=>el("div",(i+1)+". "+x.n+" — "+num(x.p))),
@@ -538,8 +539,10 @@ const ec=el("input"),ex=el("input"),er=el("select");ec.type=ex.type="number";ec.
 [[0,T("Seçilmedi (yumurta sayılmaz)","Not set (eggs not counted)")],[400,T("Yaygın","Common")],[1600,T("Nadir","Rare")],[3200,T("Destansı","Epic")],[6400,T("Efsanevi","Legendary")],[12800,T("Nihai","Ultimate")],[25600,T("Mitik","Mythic")],[33000,T("Kahraman","Heroic")],[45000,T("Sınırsız","Boundless")],[65000,T("Sonsuz","Infinite")]].forEach(([p,t])=>{const o=el("option",p?t+" (+"+num(p)+")":t);o.value=p||"";er.append(o)});
 const e1=el("label",T("Yumurta \"Çağır x1\" düğmesinde yazan kabuk sayısı","Eggshells shown on the egg \"Summon x1\" button")),e2=el("label",T("Ekstra yumurta çağırma şansı %","Extra egg summon chance %")),e3=el("label",T("En çok çıkardığın yumurta türü","The egg rarity you hatch most"));
 e1.append(ec);e2.append(ex);e3.append(er);
+const fl=el("input");fl.type="number";fl.min=0;fl.style.cssText=cost.style.cssText;
+const f1=el("label",T("Demirhane seviyen","Your forge level"));f1.append(fl);
 const title=t=>{const h=el("h3",t);h.style.cssText="margin:14px 0 4px;border-bottom:1px solid #66758c";return h};
-my.append(myHead,el("p",T("Kendi değerlerini gir; puanın bunlara göre hesaplanır. Bunları sen ve yöneticiler görür.","Enter your own values; your points are calculated from them. You and the admins can see them.")), title(T("🎟️ Beceriler","🎟️ Skills")),l1,title(T("🐎 Binekler","🐎 Mounts")),l3,l4,l5,title(T("🥚 Yumurtalar","🥚 Eggs")),e1,e2,e3,el("small",T("Değiştirdikten sonra Kaydet'e bas.","Press Save after changing.")),today,total);
+my.append(myHead,el("p",T("Kendi değerlerini gir; puanın bunlara göre hesaplanır. Bunları sen ve yöneticiler görür.","Enter your own values; your points are calculated from them. You and the admins can see them.")), title(T("🔨 Demirhane","🔨 Forge")),f1,title(T("🎟️ Beceriler","🎟️ Skills")),l1,title(T("🐎 Binekler","🐎 Mounts")),l3,l4,l5,title(T("🥚 Yumurtalar","🥚 Eggs")),e1,e2,e3,el("small",T("Değiştirdikten sonra Kaydet'e bas.","Press Save after changing.")),today,total);
 document.getElementById("save").before(my);
 const G="altın",D="elmas",H="çekiç",Z="zindan anahtarı",S1="beceri bileti",S2="birleştirilecek beceri",M1="binek anahtarı",M2="binek birleştirme",E1="yumurta kabuğu",E2="birleştirilecek yumurta",P="yeşil tüp";
 const WAR={1:[H,Z,S1,S2],2:[G,D,M1,M2,P],3:[H,S1,S2,E1,E2],4:[G,D,Z,M1,M2],5:[H,P,E1,E2],6:[]};
@@ -559,14 +562,14 @@ function mineDraw(){
   today.replaceChildren(head,...lines,week);
 }
 setInterval(()=>{if(auth.currentUser)mineDraw()},60000);
-const typed=()=>{mine.r={...mine.r,s:+cost.value>=50&&+cost.value<=200?+cost.value:0,h:+age.value||0,mc:Math.max(0,+mc.value||0),mn:Math.max(0,+mn.value||0),mx:Math.min(100,Math.max(0,+mx.value||0)),ec:Math.max(0,+ec.value||0),ex:Math.min(100,Math.max(0,+ex.value||0)),er:+er.value||0};mineDraw()};
-cost.oninput=mc.oninput=mn.oninput=mx.oninput=ec.oninput=ex.oninput=typed;er.onchange=typed;age.onchange=typed;
-const showMine=()=>{cost.value=mine.r&&mine.r.s||"";age.value=mine.r&&mine.r.h||"";mc.value=mine.r&&mine.r.mc||"";mn.value=mine.r&&mine.r.mn||"";mx.value=mine.r&&mine.r.mx||"";ec.value=mine.r&&mine.r.ec||"";ex.value=mine.r&&mine.r.ex||"";er.value=mine.r&&mine.r.er||"";mineDraw()};
+const typed=()=>{mine.r={...mine.r,s:+cost.value>=50&&+cost.value<=200?+cost.value:0,h:+age.value||0,mc:Math.max(0,+mc.value||0),mn:Math.max(0,+mn.value||0),mx:Math.min(100,Math.max(0,+mx.value||0)),ec:Math.max(0,+ec.value||0),ex:Math.min(100,Math.max(0,+ex.value||0)),er:+er.value||0,fl:Math.max(0,Math.floor(+fl.value||0))};mineDraw()};
+fl.oninput=cost.oninput=mc.oninput=mn.oninput=mx.oninput=ec.oninput=ex.oninput=typed;er.onchange=typed;age.onchange=typed;
+const showMine=()=>{cost.value=mine.r&&mine.r.s||"";age.value=mine.r&&mine.r.h||"";mc.value=mine.r&&mine.r.mc||"";mn.value=mine.r&&mine.r.mn||"";mx.value=mine.r&&mine.r.mx||"";ec.value=mine.r&&mine.r.ec||"";ex.value=mine.r&&mine.r.ex||"";er.value=mine.r&&mine.r.er||"";fl.value=mine.r&&mine.r.fl||"";mineDraw()};
 my.ontoggle=()=>{read();showMine()};
 document.getElementById("form").addEventListener("input",()=>{read();mineDraw()});
 document.addEventListener("qops-filled",showMine);
 auth.onAuthStateChanged(async u=>{
-  saved={};lead=dirty=false;box.open=false;my.open=false;cost.value=age.value=mc.value=mn.value=mx.value=ec.value=ex.value=er.value="";total.textContent="";box.hidden=edit.hidden=true;fields.replaceChildren();list.replaceChildren();
+  saved={};lead=dirty=false;box.open=false;my.open=false;cost.value=age.value=mc.value=mn.value=mx.value=ec.value=ex.value=er.value=fl.value="";total.textContent="";box.hidden=edit.hidden=true;fields.replaceChildren();list.replaceChildren();
   if(!u)return;
   let staff=false;
   try{lead=(await db.doc("admins/"+u.uid).get()).exists;staff=lead||(await db.doc("roles/"+u.uid).get()).exists}catch(e){err(e)}

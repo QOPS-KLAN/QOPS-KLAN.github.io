@@ -511,7 +511,13 @@ function draw(){
   const ks=cols.filter(c=>key(c)!=="güç puanı");
   if(lead&&!dirty)fields.replaceChildren(...ks.map(c=>{const l=el("label",show(c)),i=el("input");i.type="number";i.min=0;i.step="any";i.value=rate(c);i.dataset.k=key(c);i.oninput=()=>dirty=true;l.append(i);return l}));
   const rows=members.map(m=>({n:m.name,p:points(m.v,m.r)})).sort((a,b)=>b.p-a.p);
-  list.replaceChildren(el("p",T("Kaba tahmin: girilen kaynakların tamamı kullanılırsa.","Rough estimate: if all entered resources are used.")),
+  const u=new Date().getUTCDay(),d=u===1?1:u===0?6:u-1;
+  const todays=d===6?[]:members.map(m=>({n:m.name,p:Math.round(cols.filter(c=>WAR[d].includes(key(c))).reduce((s,c)=>s+(m.v[c]||0)*dayRate(c,m.r,d),0))})).sort((a,b)=>b.p-a.p);
+  const title=t=>{const h=el("h3",t);h.style.margin="12px 0 4px";return h};
+  list.replaceChildren(title(d===6?T("⚔️ Bugün dövüş günü: kaynak puanı yok","⚔️ Fight day today: no resource points"):(u===1?T("⚔️ 1. gün (yarın) toplanabilecek puan","⚔️ Points available on day 1 (tomorrow)"):T("⚔️ Bugün (gün "+d+") toplanabilecek puan","⚔️ Points available today (day "+d+")"))),
+    ...todays.map((x,i)=>el("div",(i+1)+". "+x.n+" — "+num(x.p))),
+    ...(d===6?[]:[el("b",T("Klan toplamı: ","Clan total: ")+num(todays.reduce((s,x)=>s+x.p,0)))]),
+    title(T("📦 Tüm kaynaklarla","📦 With all resources")),el("p",T("Kaba tahmin: girilen kaynakların tamamı kullanılırsa.","Rough estimate: if all entered resources are used.")),
     ...rows.map((x,i)=>el("div",(i+1)+". "+x.n+" — "+num(x.p))),
     el("b",T("Klan toplamı: ","Clan total: ")+num(rows.reduce((s,x)=>s+x.p,0))));
 }
@@ -537,7 +543,8 @@ my.append(myHead,el("p",T("Kendi değerlerini gir; puanın bunlara göre hesapla
 document.getElementById("save").before(my);
 const G="altın",D="elmas",H="çekiç",Z="zindan anahtarı",S1="beceri bileti",S2="birleştirilecek beceri",M1="binek anahtarı",M2="binek birleştirme",E1="yumurta kabuğu",E2="birleştirilecek yumurta",P="yeşil tüp";
 const WAR={1:[H,Z,S1,S2],2:[G,D,M1,M2,P],3:[H,S1,S2,E1,E2],4:[G,D,Z,M1,M2],5:[H,P,E1,E2],6:[]};
-const onDay=d=>cols.filter(c=>WAR[d].includes(key(c))).map(c=>({c,have:(mine.v||{})[c]||0,r:d===1&&key(c)===H&&rate(c,mine.r)>0?4:rate(c,mine.r)}));
+const dayRate=(c,r,d)=>d===1&&key(c)===H&&rate(c,r)>0?4:rate(c,r);
+const onDay=d=>cols.filter(c=>WAR[d].includes(key(c))).map(c=>({c,have:(mine.v||{})[c]||0,r:dayRate(c,mine.r,d)}));
 const sum=d=>Math.round(onDay(d).reduce((s,x)=>s+x.have*x.r,0));
 function mineDraw(){
   total.textContent=T("Tüm kaynaklarımın toplam puanı: ","Total points of all my resources: ")+num(points(mine.v||{},mine.r));
@@ -559,7 +566,7 @@ my.ontoggle=()=>{read();showMine()};
 document.getElementById("form").addEventListener("input",()=>{read();mineDraw()});
 document.addEventListener("qops-filled",showMine);
 auth.onAuthStateChanged(async u=>{
-  saved={};lead=dirty=false;box.open=false;my.open=true;cost.value=age.value=mc.value=mn.value=mx.value=ec.value=ex.value=er.value="";total.textContent="";box.hidden=edit.hidden=true;fields.replaceChildren();list.replaceChildren();
+  saved={};lead=dirty=false;box.open=false;my.open=false;cost.value=age.value=mc.value=mn.value=mx.value=ec.value=ex.value=er.value="";total.textContent="";box.hidden=edit.hidden=true;fields.replaceChildren();list.replaceChildren();
   if(!u)return;
   let staff=false;
   try{lead=(await db.doc("admins/"+u.uid).get()).exists;staff=lead||(await db.doc("roles/"+u.uid).get()).exists}catch(e){err(e)}

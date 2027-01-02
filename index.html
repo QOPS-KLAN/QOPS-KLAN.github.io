@@ -160,4 +160,63 @@ auth.onAuthStateChanged(async u=>{
 });
 })();
 </script>
+<script>
+(()=>{
+let en=false;try{en=localStorage.getItem("lang")==="en"}catch(e){}
+const V="https://www.gstatic.com/firebasejs/13.5.1/";
+const ITEMS={"yumurta kabuğu":"eggshell","çekiç":"hammer","beceri bileti":"skillTicket","binek anahtarı":"mountKey","yeşil tüp":"greenPotion"};
+const PROMPT=`These are screenshots from the mobile game Forge Master. Find the counter next to each of these icons:
+eggshell: broken eggshell icon with a green plus (pets screen). Not a whole egg.
+hammer: small hammer icon shown with the anvil.
+skillTicket: green ticket icon with a green plus (skills screen).
+mountKey: orange key with a green plus (mounts screen).
+greenPotion: test tube with green liquid.
+Reply with JSON only. Use these keys, and copy each number exactly as written (for example "42.4k"). Leave out any item whose icon and number are not clearly visible. Never guess.`;
+const parse=s=>{
+  const m=String(s).trim().toLowerCase().replace(/\s/g,"").match(/^([\d.,]+)([kmb]?)$/);
+  if(!m)return null;
+  const n=m[2]?parseFloat(m[1].replace(",","."))*{k:1e3,m:1e6,b:1e9}[m[2]]:+m[1].replace(/[.,]/g,"");
+  return Number.isFinite(n)?Math.round(n):null;
+};
+const shrink=async file=>{
+  const img=await createImageBitmap(file),r=Math.min(1,1600/Math.max(img.width,img.height)),c=document.createElement("canvas");
+  c.width=Math.round(img.width*r);c.height=Math.round(img.height*r);
+  c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+  return {inlineData:{mimeType:"image/jpeg",data:c.toDataURL("image/jpeg",.9).split(",")[1]}};
+};
+let ready;
+const load=()=>ready||(ready=(async()=>{
+  const [A,C,I]=await Promise.all([import(V+"firebase-app.js"),import(V+"firebase-app-check.js"),import(V+"firebase-ai.js")]);
+  const app=A.initializeApp(firebase.app().options,"ai");
+  C.initializeAppCheck(app,{provider:new C.ReCaptchaEnterpriseProvider("6LfIp1YuAAAAAOVXIJmgkJVsfKcNeiwzx3zCSJlh"),isTokenAutoRefreshEnabled:true});
+  return I.getGenerativeModel(I.getAI(app,{backend:new I.GoogleAIBackend()}),{model:"gemini-3.5-flash-lite",generationConfig:{responseMimeType:"application/json",temperature:0}});
+})().catch(e=>{ready=null;throw e}));
+const pick=document.createElement("input"),go=document.createElement("button"),hint=document.createElement("small");
+pick.type="file";pick.accept="image/*";pick.multiple=true;pick.hidden=true;
+go.textContent=en?"📷 Fill from screenshot":"📷 Ekran görüntüsünden doldur";
+hint.textContent=en?" Images are sent to Google to be read. Check the numbers before saving.":" Resimler okunmak için Google'a gönderilir. Kaydetmeden önce sayıları kontrol et.";
+hint.style.display="block";
+document.getElementById("form").before(go,hint,pick);
+go.onclick=()=>pick.click();
+pick.onchange=async()=>{
+  const files=[...pick.files].slice(0,6),user=auth.currentUser;pick.value="";
+  if(!files.length||!user)return;
+  go.disabled=true;say(en?"Reading the images…":"Resimler okunuyor…");
+  try{
+    const model=await load(),images=await Promise.all(files.map(shrink));
+    const res=await model.generateContent([PROMPT,...images]);
+    const data=JSON.parse(res.response.text()),filled=[];
+    if(auth.currentUser!==user)return;
+    for(const input of document.querySelectorAll("#form input[data-k]")){
+      const k=input.dataset.k;if(!k)continue;
+      const id=ITEMS[name(k).trim().toLocaleLowerCase("tr")],n=id&&data[id]!=null?parse(data[id]):null;
+      if(n===null)continue;
+      input.value=n;input.style.borderColor="#7ddc8a";filled.push(show(k)+": "+num(n));
+    }
+    read();
+    say(filled.length?(en?"Filled: ":"Dolduruldu: ")+filled.join(", ")+(en?". Check, then press Save.":". Kontrol et, sonra Kaydet'e bas."):(en?"No numbers found in these images.":"Resimlerde sayı bulunamadı."));
+  }catch(e){err(e)}finally{go.disabled=false}
+};
+})();
+</script>
 </body></html>

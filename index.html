@@ -490,7 +490,7 @@ const box=el("details"),head=el("summary",T("🧮 Tahmini savaş puanı","🧮 E
 box.style.cssText="background:#323f52;border-radius:8px;padding:12px;margin:12px 0";head.style.fontWeight="700";
 let saved={},lead=false,dirty=false;
 const key=c=>name(c).trim().toLocaleLowerCase("tr");
-const rate=(c,r)=>{const k=key(c);if(r&&k==="çekiç"&&r.h>0)return r.h;if(r&&k==="beceri bileti"&&r.s>0)return 125*5/r.s;return saved[k]??DEF[k]??0};
+const rate=(c,r)=>{const k=key(c);if(r&&k==="çekiç"&&r.h>0)return r.h;if(r&&k==="beceri bileti"&&r.s>0)return 125*5/r.s;if(r&&k==="binek anahtarı"&&r.mc>0&&r.mn>0)return 600*r.mn/r.mc;return saved[k]??DEF[k]??0};
 const points=(v,r)=>Math.round(cols.filter(c=>key(c)!=="güç puanı").reduce((s,c)=>s+(v[c]||0)*rate(c,r),0));
 edit.append(el("p",T("1 adet kaynak kaç puan eder? (0 = sayılmaz)","Points for 1 unit of each resource (0 = ignored)")),fields,
   btn(T("Puan değerlerini kaydet","Save point values"),()=>{
@@ -507,29 +507,33 @@ function draw(){
     el("b",T("Klan toplamı: ","Clan total: ")+num(rows.reduce((s,x)=>s+x.p,0))));
 }
 box.ontoggle=draw;
-const my=el("details"),myHead=el("summary",T("⚙️ Savaş bilgilerim","⚙️ My war info")),total=el("b");
-my.style.cssText=box.style.cssText;myHead.style.fontWeight="700";
+const my=el("details"),myHead=el("summary",T("👤 Benim bölümüm (savaş bilgilerim)","👤 My section (war info)")),total=el("b");
+my.style.cssText=box.style.cssText+";border:2px solid #ff8a4c";myHead.style.fontWeight="700";
 const cost=el("input"),age=el("select");cost.type="number";cost.min=50;cost.max=200;cost.placeholder="174";
 [["",T("Seçilmedi (3 puan sayılır)","Not set (counted as 3)")],["1",T("1 puan: İlkel – Erken Modern","1 point: Primitive – Early Modern")],["2",T("2 puan: Modern – Yıldızlararası","2 points: Modern – Interstellar")],["3",T("3 puan: Çoklu Evren ve üstü","3 points: Multiverse and above")]].forEach(([v,t])=>{const o=el("option",t);o.value=v;age.append(o)});
 cost.style.cssText=age.style.cssText="width:100%;box-sizing:border-box";
 const l1=el("label",T("Beceri \"Çağır x5\" düğmesinde yazan bilet sayısı","Tickets shown on the skill \"Summon x5\" button")),l2=el("label",T("Ürettiğin ekipman başına puan","Points per item you forge"));
 l1.append(cost);l2.append(age);
-my.append(myHead,l1,l2,el("small",T("Değiştirdikten sonra Kaydet'e bas.","Press Save after changing.")),el("div"),total);
+const mc=el("input"),mn=el("input");mc.type=mn.type="number";mc.min=mn.min=0;mc.style.cssText=mn.style.cssText=cost.style.cssText;
+const l3=el("label",T("Binek \"Çağır\" düğmesinde yazan anahtar sayısı","Keys shown on the mount \"Summon\" button")),l4=el("label",T("O düğme kaç binek çağırıyor? (x1, x5 …)","How many mounts does that button summon? (x1, x5 …)"));
+l3.append(mc);l4.append(mn);
+my.append(myHead,el("p",T("Bu bilgiler yalnızca sana aittir; puanın bunlara göre hesaplanır.","These are your own values; your points are calculated from them.")),l1,l3,l4,l2,el("small",T("Değiştirdikten sonra Kaydet'e bas.","Press Save after changing.")),el("div"),total);
 document.getElementById("save").before(my);
 const mineDraw=()=>total.textContent=T("Benim tahmini puanım: ","My estimated points: ")+num(points(mine.v,mine.r));
-const typed=()=>{mine.r={...mine.r,s:+cost.value>=50&&+cost.value<=200?+cost.value:0,h:+age.value||0};mineDraw()};
-cost.oninput=typed;age.onchange=typed;
-const showMine=()=>{cost.value=mine.r&&mine.r.s||"";age.value=mine.r&&mine.r.h||"";mineDraw()};
+const typed=()=>{mine.r={...mine.r,s:+cost.value>=50&&+cost.value<=200?+cost.value:0,h:+age.value||0,mc:Math.max(0,+mc.value||0),mn:Math.max(0,+mn.value||0)};mineDraw()};
+cost.oninput=mc.oninput=mn.oninput=typed;age.onchange=typed;
+const showMine=()=>{cost.value=mine.r&&mine.r.s||"";age.value=mine.r&&mine.r.h||"";mc.value=mine.r&&mine.r.mc||"";mn.value=mine.r&&mine.r.mn||"";mineDraw()};
 my.ontoggle=()=>{read();showMine()};
 document.getElementById("form").addEventListener("input",mineDraw);
 document.addEventListener("qops-filled",showMine);
 auth.onAuthStateChanged(async u=>{
-  saved={};lead=dirty=false;box.open=my.open=false;cost.value=age.value="";total.textContent="";box.hidden=edit.hidden=true;fields.replaceChildren();list.replaceChildren();
+  saved={};lead=dirty=false;box.open=false;my.open=true;cost.value=age.value=mc.value=mn.value="";total.textContent="";box.hidden=edit.hidden=true;fields.replaceChildren();list.replaceChildren();
   if(!u)return;
   let staff=false;
   try{lead=(await db.doc("admins/"+u.uid).get()).exists;staff=lead||(await db.doc("roles/"+u.uid).get()).exists}catch(e){err(e)}
   if(auth.currentUser!==u)return;
   const watch=(ref,fn)=>stops.push(ref.onSnapshot(fn,err));
+  watch(db.doc("members/"+u.uid),()=>setTimeout(()=>{if(!my.contains(document.activeElement))showMine()},300));
   watch(db.doc("config/rates"),s=>{saved=s.exists&&s.data().r||{};draw();if(my.open)mineDraw()});
   if(!staff)return;
   box.hidden=false;edit.hidden=!lead;

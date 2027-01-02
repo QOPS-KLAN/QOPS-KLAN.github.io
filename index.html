@@ -220,4 +220,20 @@ pick.onchange=async()=>{
 };
 })();
 </script>
+<script>
+(()=>{
+const b=document.createElement("button"),a=document.createElement("textarea");
+b.textContent=T("📋 Hatırlatma mesajını kopyala","📋 Copy reminder message");
+a.rows=8;a.readOnly=true;a.hidden=true;a.style.cssText="width:100%;box-sizing:border-box;font:inherit;background:#323f52;color:inherit";
+document.getElementById("info").after(b,a);
+b.onclick=async()=>{
+  const late=members.filter(m=>!m.at||week(m.at.toMillis())!==week(Date.now())).map(m=>m.name).sort((x,y)=>x.localeCompare(y,"tr"));
+  if(!late.length){a.hidden=true;return say(T("Bu hafta herkes giriş yapmış 🎉","Everyone has entered this week 🎉"))}
+  a.value="⏰ Bu hafta kaynak girmeyenler / Not entered this week ("+late.length+"):\n"+late.map(n=>"• "+n).join("\n")+"\n\nLütfen kaynaklarınızı girin / Please enter your resources:\nhttps://qops-klan.github.io";
+  try{await navigator.clipboard.writeText(a.value);a.hidden=false;say(T("Kopyalandı. Klan sohbetine yapıştır.","Copied. Paste it into the clan chat."))}
+  catch(e){a.hidden=false;a.select();say(T("Aşağıdaki mesajı basılı tutup kopyala.","Long-press the message below to copy it."))}
+};
+auth.onAuthStateChanged(()=>{a.hidden=true;a.value=""});
+})();
+</script>
 </body></html>

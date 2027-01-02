@@ -108,7 +108,7 @@ $("save").onclick=async()=>{
       if(n>2)return say(T("Bugünkü 2 giriş hakkını kullandın.","You have used both entries for today."))}
     const w=week(Date.now()),b=o&&o.bw===w&&o.b?o.b:{...(o?o.v:mine.v)};
     const h=[...(o&&Array.isArray(o.h)?o.h:[]),{t:Date.now(),v:{...mine.v}}].slice(-30);
-    await ref.set({name:mine.name,v:{...mine.v},p:o?o.v:{},at:firebase.firestore.FieldValue.serverTimestamp(),n,bw:w,b,h});
+    await ref.set({name:mine.name,v:{...mine.v},p:o?o.v:{},at:firebase.firestore.FieldValue.serverTimestamp(),n,bw:w,b,h,r:mine.r||{}});
     say(T("Kaydedildi.","Saved.")+(leader?"":" "+n+"/2"));
   }catch(e){err(e)}
 };
@@ -124,7 +124,7 @@ auth.onAuthStateChanged(async u=>{
   if(!u)return;
   const watch=(ref,fn)=>stops.push(ref.onSnapshot(fn,err));
   try{
-    const d=await db.doc("members/"+u.uid).get();if(d.exists)mine={name:d.data().name,v:{...d.data().v}};
+    const d=await db.doc("members/"+u.uid).get();if(d.exists)mine={name:d.data().name,v:{...d.data().v},r:{...d.data().r}};
     form();options();
     leader=(await db.doc("admins/"+u.uid).get()).exists;
     const helper=!leader&&(await db.doc("roles/"+u.uid).get()).exists;
@@ -175,6 +175,7 @@ skillTicket: green ticket icon with a green plus (skills screen).
 mountKey: orange key with a green plus (mounts screen).
 greenPotion: test tube with green liquid.
 power: the player's total power, next to a crossed-swords icon under the player's own name. Ignore opponents and other players.
+skillCost: the ticket number written on the "Summon x5" button of the skills screen (not the ticket counter).
 Reply with JSON only. Use these keys, and copy each number exactly as written (for example "42.4k"). Leave out any item whose icon and number are not clearly visible. Never guess.`;
 const parse=s=>{
   const m=String(s).trim().toLowerCase().replace(/\s/g,"").match(/^([\d.,]+)([kmb]?)$/);
@@ -218,6 +219,9 @@ pick.onchange=async()=>{
       input.value=n;input.style.borderColor="#7ddc8a";filled.push(show(k)+": "+num(n));
     }
     read();
+    const c=data.skillCost!=null?parse(data.skillCost):null;
+    if(c>=50&&c<=200){mine.r={...mine.r,s:c};filled.push((en?"Summon cost: ":"Çağırma maliyeti: ")+c)}
+    document.dispatchEvent(new Event("qops-filled"));
     say(filled.length?(en?"Filled: ":"Dolduruldu: ")+filled.join(", ")+(en?". Check, then press Save.":". Kontrol et, sonra Kaydet'e bas."):(en?"No numbers found in these images.":"Resimlerde sayı bulunamadı."));
   }catch(e){err(e)}finally{go.disabled=false}
 };
@@ -487,7 +491,8 @@ const box=el("details"),head=el("summary",T("🧮 Tahmini savaş puanı","🧮 E
 box.style.cssText="background:#323f52;border-radius:8px;padding:12px;margin:12px 0";head.style.fontWeight="700";
 let saved={},lead=false,dirty=false;
 const key=c=>name(c).trim().toLocaleLowerCase("tr");
-const rate=c=>saved[key(c)]??DEF[key(c)]??0;
+const rate=(c,r)=>{const k=key(c);if(r&&k==="çekiç"&&r.h>0)return r.h;if(r&&k==="beceri bileti"&&r.s>0)return 125*5/r.s;return saved[k]??DEF[k]??0};
+const points=(v,r)=>Math.round(cols.filter(c=>key(c)!=="güç puanı").reduce((s,c)=>s+(v[c]||0)*rate(c,r),0));
 edit.append(el("p",T("1 adet kaynak kaç puan eder? (0 = sayılmaz)","Points for 1 unit of each resource (0 = ignored)")),fields,
   btn(T("Puan değerlerini kaydet","Save point values"),()=>{
     const r={...saved};fields.querySelectorAll("input").forEach(i=>r[i.dataset.k]=Math.max(0,+i.value||0));
@@ -497,21 +502,38 @@ function draw(){
   if(!box.open)return;
   const ks=cols.filter(c=>key(c)!=="güç puanı");
   if(lead&&!dirty)fields.replaceChildren(...ks.map(c=>{const l=el("label",show(c)),i=el("input");i.type="number";i.min=0;i.step="any";i.value=rate(c);i.dataset.k=key(c);i.oninput=()=>dirty=true;l.append(i);return l}));
-  const rows=members.map(m=>({n:m.name,p:Math.round(ks.reduce((s,c)=>s+(m.v[c]||0)*rate(c),0))})).sort((a,b)=>b.p-a.p);
+  const rows=members.map(m=>({n:m.name,p:points(m.v,m.r)})).sort((a,b)=>b.p-a.p);
   list.replaceChildren(el("p",T("Kaba tahmin: girilen kaynakların tamamı kullanılırsa.","Rough estimate: if all entered resources are used.")),
     ...rows.map((x,i)=>el("div",(i+1)+". "+x.n+" — "+num(x.p))),
     el("b",T("Klan toplamı: ","Clan total: ")+num(rows.reduce((s,x)=>s+x.p,0))));
 }
 box.ontoggle=draw;
+const my=el("details"),myHead=el("summary",T("⚙️ Savaş bilgilerim","⚙️ My war info")),total=el("b");
+my.style.cssText=box.style.cssText;myHead.style.fontWeight="700";
+const cost=el("input"),age=el("select");cost.type="number";cost.min=50;cost.max=200;cost.placeholder="174";
+[["",T("Seçilmedi (3 puan sayılır)","Not set (counted as 3)")],["1",T("1 puan: İlkel – Erken Modern","1 point: Primitive – Early Modern")],["2",T("2 puan: Modern – Yıldızlararası","2 points: Modern – Interstellar")],["3",T("3 puan: Çoklu Evren ve üstü","3 points: Multiverse and above")]].forEach(([v,t])=>{const o=el("option",t);o.value=v;age.append(o)});
+cost.style.cssText=age.style.cssText="width:100%;box-sizing:border-box";
+const l1=el("label",T("Beceri \"Çağır x5\" düğmesinde yazan bilet sayısı","Tickets shown on the skill \"Summon x5\" button")),l2=el("label",T("Ürettiğin ekipman başına puan","Points per item you forge"));
+l1.append(cost);l2.append(age);
+my.append(myHead,l1,l2,el("small",T("Değiştirdikten sonra Kaydet'e bas.","Press Save after changing.")),el("div"),total);
+document.getElementById("save").before(my);
+const mineDraw=()=>total.textContent=T("Benim tahmini puanım: ","My estimated points: ")+num(points(mine.v,mine.r));
+const typed=()=>{mine.r={...mine.r,s:+cost.value>=50&&+cost.value<=200?+cost.value:0,h:+age.value||0};mineDraw()};
+cost.oninput=typed;age.onchange=typed;
+const showMine=()=>{cost.value=mine.r&&mine.r.s||"";age.value=mine.r&&mine.r.h||"";mineDraw()};
+my.ontoggle=()=>{read();showMine()};
+document.getElementById("form").addEventListener("input",mineDraw);
+document.addEventListener("qops-filled",showMine);
 auth.onAuthStateChanged(async u=>{
-  saved={};lead=dirty=false;box.open=false;box.hidden=edit.hidden=true;fields.replaceChildren();list.replaceChildren();
+  saved={};lead=dirty=false;box.open=my.open=false;cost.value=age.value="";total.textContent="";box.hidden=edit.hidden=true;fields.replaceChildren();list.replaceChildren();
   if(!u)return;
   let staff=false;
   try{lead=(await db.doc("admins/"+u.uid).get()).exists;staff=lead||(await db.doc("roles/"+u.uid).get()).exists}catch(e){err(e)}
-  if(auth.currentUser!==u||!staff)return;
-  box.hidden=false;edit.hidden=!lead;
+  if(auth.currentUser!==u)return;
   const watch=(ref,fn)=>stops.push(ref.onSnapshot(fn,err));
-  watch(db.doc("config/rates"),s=>{saved=s.exists&&s.data().r||{};draw()});
+  watch(db.doc("config/rates"),s=>{saved=s.exists&&s.data().r||{};draw();if(my.open)mineDraw()});
+  if(!staff)return;
+  box.hidden=false;edit.hidden=!lead;
   watch(db.collection("members"),()=>setTimeout(draw));
   watch(db.doc("config/cols"),()=>setTimeout(draw));
 });

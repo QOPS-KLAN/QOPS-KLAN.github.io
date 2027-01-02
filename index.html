@@ -545,6 +545,29 @@ function draw(){
     el("b",T("Klan toplamı: ","Clan total: ")+num(rows.reduce((s,x)=>s+x.p,0))));
 }
 box.ontoggle=draw;
+// Yönetici ve yardımcılar: her üyenin tüm bilgileri
+const who=el("details"),whoList=el("div"),opened=new Set();
+who.style.cssText=box.style.cssText;who.hidden=true;
+const whoHead=el("summary",T("👥 Üye bilgileri (tek tek)","👥 Member details"));whoHead.style.fontWeight="700";
+who.append(whoHead,el("p",T("Bir üyenin adına bas. Yukarıdaki arama kutusu bu listeyi de süzer.","Tap a member's name. The search box also filters this list.")),whoList);
+document.getElementById("admin").prepend(who);
+function drawWho(){
+  if(!who.open)return;
+  const u=new Date().getUTCDay(),d=u===1?1:u===0?6:u-1,q=document.getElementById("find").value.toLocaleLowerCase("tr");
+  whoList.replaceChildren(...[...members].sort((a,b)=>String(a.name).localeCompare(String(b.name),"tr")).filter(m=>String(m.name).toLocaleLowerCase("tr").includes(q)).map(m=>{
+    const p=el("details"),v=m.v||{},r=m.r||{};p.style.cssText="border-top:1px solid #66758c;padding:8px 0";
+    const h=el("summary",m.name);h.style.fontWeight="700";p.open=opened.has(m.id);p.ontoggle=()=>p.open?opened.add(m.id):opened.delete(m.id);
+    const row=(k,x)=>el("div",k+": "+x),head=t=>{const e=el("div",t);e.style.cssText="margin-top:8px;color:#ff8a4c;font-weight:700";return e};
+    const today=d===6?0:Math.round(cols.filter(c=>WAR[d].includes(key(c))).reduce((s,c)=>s+(v[c]||0)*dayRate(c,m.r,d),0));
+    const info=[["fl",T("Demirhane seviyesi","Forge level")],["sl",T("Beceri çağırma seviyesi","Skill summon level")],["ml",T("Binek çağırma seviyesi","Mount summon level")],["pl",T("Evcil hayvan çağırma seviyesi","Pet summon level")],["s",T("Beceri Çağır x5 (bilet)","Skill Summon x5 (tickets)")],["mc",T("Binek Çağır (anahtar)","Mount Summon (keys)")],["mn",T("Binek çağırma adedi","Mounts per summon")],["mx",T("Ekstra binek şansı %","Extra mount chance %")],["ec",T("Yumurta Çağır x1 (kabuk)","Egg Summon x1 (shells)")],["ex",T("Ekstra yumurta şansı %","Extra egg chance %")],["er",T("Yumurta türü puanı","Egg rarity points")]];
+    p.append(h,row(T("Son giriş","Last entry"),m.at?m.at.toDate().toLocaleString(LOC,{dateStyle:"short",timeStyle:"short"}):"—"),
+      head(T("Puan","Points")),row(d===6?T("Bugün (dövüş günü)","Today (fight day)"):T("Gün "+d,"Day "+d),num(today)),row(T("Bu hafta toplam","This week in total"),num(points(v,m.r))),
+      head(T("Kaynaklar","Resources")),...cols.map(c=>row(show(c),v[c]==null?"—":fmt(c,v[c]))),
+      head(T("Savaş bilgileri","War info")),...info.map(([k,t])=>row(t,r[k]?num(r[k]):"—")));
+    return p}));
+}
+who.ontoggle=drawWho;
+document.getElementById("find").addEventListener("input",drawWho);
 const today=el("div");today.style.cssText="margin:14px 0;border:1px solid #ff8a4c;border-radius:8px;padding:10px";
 const my=el("details"),myHead=el("summary",T("👤 Benim bölümüm","👤 My section")),total=el("b");
 my.style.cssText=box.style.cssText+";border:2px solid #ff8a4c";myHead.style.fontWeight="700";
@@ -597,7 +620,7 @@ my.ontoggle=()=>{read();showMine()};
 document.getElementById("form").addEventListener("input",()=>{read();mineDraw()});
 document.addEventListener("qops-filled",showMine);
 auth.onAuthStateChanged(async u=>{
-  saved={};lead=dirty=false;box.open=false;my.open=false;cost.value=age.value=mc.value=mn.value=mx.value=ec.value=ex.value=er.value=fl.value=sl.value=ml.value=pl.value="";total.textContent="";box.hidden=edit.hidden=true;fields.replaceChildren();list.replaceChildren();
+  saved={};lead=dirty=false;who.open=false;who.hidden=true;opened.clear();whoList.replaceChildren();box.open=false;my.open=false;cost.value=age.value=mc.value=mn.value=mx.value=ec.value=ex.value=er.value=fl.value=sl.value=ml.value=pl.value="";total.textContent="";box.hidden=edit.hidden=true;fields.replaceChildren();list.replaceChildren();
   if(!u)return;
   let staff=false;
   try{lead=(await db.doc("admins/"+u.uid).get()).exists;staff=lead||(await db.doc("roles/"+u.uid).get()).exists}catch(e){err(e)}
@@ -606,9 +629,9 @@ auth.onAuthStateChanged(async u=>{
   watch(db.doc("members/"+u.uid),()=>setTimeout(()=>{if(!my.contains(document.activeElement))showMine()},300));
   watch(db.doc("config/rates"),s=>{saved=s.exists&&s.data().r||{};draw();mineDraw()});
   if(!staff)return;
-  box.hidden=false;edit.hidden=!lead;
-  watch(db.collection("members"),()=>setTimeout(draw));
-  watch(db.doc("config/cols"),()=>setTimeout(draw));
+  box.hidden=who.hidden=false;edit.hidden=!lead;
+  watch(db.collection("members"),()=>setTimeout(()=>{draw();drawWho()}));
+  watch(db.doc("config/cols"),()=>setTimeout(()=>{draw();drawWho()}));
 });
 })();
 </script>

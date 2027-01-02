@@ -1,7 +1,6 @@
 <!doctype html><html lang="tr"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>Klan Kaynak Takibi</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%2325303f'/%3E%3Cpath d='M28 25h44v20H55v33H45V45H28z' fill='%23ff8a4c'/%3E%3C/svg%3E">
-<link rel="manifest" href="data:application/manifest+json,{%22name%22:%22QOPS Klan%22,%22short_name%22:%22QOPS%22,%22start_url%22:%22https://qops-klan.github.io/%22,%22display%22:%22standalone%22,%22background_color%22:%22%2325303f%22,%22theme_color%22:%22%2325303f%22,%22icons%22:[{%22src%22:%22data:image/svg+xml,%253Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%253E%253Crect width='100' height='100' fill='%252325303f'/%253E%253Cpath d='M28 25h44v20H55v33H45V45H28z' fill='%2523ff8a4c'/%253E%253C/svg%253E%22,%22sizes%22:%22any%22,%22type%22:%22image/svg+xml%22}]}">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20200%20220%22%20width%3D%22200%22%20height%3D%22220%22%3E%3Cpath%20d%3D%22M100%206%20188%2036v70c0%2054-38%2088-88%20108C50%20194%2012%20160%2012%20106V36z%22%20fill%3D%22%231b2430%22%20stroke%3D%22%23ff8a4c%22%20stroke-width%3D%229%22/%3E%3Cg%20transform%3D%22rotate%28-35%20100%2072%29%22%3E%3Crect%20x%3D%2293%22%20y%3D%2258%22%20width%3D%2214%22%20height%3D%2274%22%20rx%3D%224%22%20fill%3D%22%23c9a27a%22/%3E%3Crect%20x%3D%2266%22%20y%3D%2234%22%20width%3D%2268%22%20height%3D%2232%22%20rx%3D%226%22%20fill%3D%22%23f1f3f6%22/%3E%3C/g%3E%3Cpath%20d%3D%22M58%20112h96v12c-18%202-30%209-32%2022l8%2014H78l8-14c-2-12-16-22-40-26v-8z%22%20fill%3D%22%23ffd24c%22/%3E%3Ctext%20x%3D%22100%22%20y%3D%22191%22%20text-anchor%3D%22middle%22%20font-family%3D%22Arial%20Black%2CArial%2Csans-serif%22%20font-weight%3D%22900%22%20font-size%3D%2230%22%20fill%3D%22%23f1f3f6%22%3EQOPS%3C/text%3E%3C/svg%3E">
 <style>
 body{margin:0 auto;max-width:900px;padding:16px;font:16px system-ui,sans-serif;background:#25303f;color:#f1f3f6}
 h1{border-bottom:4px solid #ff8a4c;padding-bottom:8px}
@@ -10,27 +9,15 @@ button{font-weight:700;margin:4px 4px 4px 0}label{display:block;margin:8px 0}lab
 .wrap{overflow-x:auto}td,th{padding:8px;border-bottom:1px solid #66758c;white-space:nowrap;text-align:left}th{cursor:pointer}
 #note{border:2px solid #ff8a4c;padding:10px;white-space:pre-wrap}[hidden]{display:none!important}a{color:#ff8a4c}
 </style></head><body>
-<div id="boot" style="color:#ffb020"></div>
-<script>
-addEventListener("error",e=>{
-  const src=e.target&&e.target.src;
-  document.getElementById("boot").textContent+="HATA v3: "+(src?"yüklenemedi "+src:e.message+" (satır "+e.lineno+")")+" | ";
-},true);
-</script>
-<button id="lang" style="float:right"></button><h1></h1><p id="msg" role="status"></p>
+<button id="lang" style="float:right"></button><img src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20200%20220%22%20width%3D%22200%22%20height%3D%22220%22%3E%3Cpath%20d%3D%22M100%206%20188%2036v70c0%2054-38%2088-88%20108C50%20194%2012%20160%2012%20106V36z%22%20fill%3D%22%231b2430%22%20stroke%3D%22%23ff8a4c%22%20stroke-width%3D%229%22/%3E%3Cg%20transform%3D%22rotate%28-35%20100%2072%29%22%3E%3Crect%20x%3D%2293%22%20y%3D%2258%22%20width%3D%2214%22%20height%3D%2274%22%20rx%3D%224%22%20fill%3D%22%23c9a27a%22/%3E%3Crect%20x%3D%2266%22%20y%3D%2234%22%20width%3D%2268%22%20height%3D%2232%22%20rx%3D%226%22%20fill%3D%22%23f1f3f6%22/%3E%3C/g%3E%3Cpath%20d%3D%22M58%20112h96v12c-18%202-30%209-32%2022l8%2014H78l8-14c-2-12-16-22-40-26v-8z%22%20fill%3D%22%23ffd24c%22/%3E%3Ctext%20x%3D%22100%22%20y%3D%22191%22%20text-anchor%3D%22middle%22%20font-family%3D%22Arial%20Black%2CArial%2Csans-serif%22%20font-weight%3D%22900%22%20font-size%3D%2230%22%20fill%3D%22%23f1f3f6%22%3EQOPS%3C/text%3E%3C/svg%3E" alt="QOPS klan logosu" style="display:block;width:120px;margin:0 auto">
+<h1></h1><p id="msg" role="status"></p>
 <section id="login"><label><span data-t="E-posta|Email"></span><input id="mail" type="email"></label>
 <label><span data-t="Şifre (en az 6 karakter)|Password (min. 6 characters)"></span><input id="pass" type="password"></label>
 <button id="in" data-t="Giriş yap|Sign in"></button><button id="up" data-t="Hesap oluştur|Create account"></button><button id="forgot" data-t="Şifremi unuttum|Forgot password"></button></section>
 <section id="app" hidden><p id="note" hidden></p>
 <div class="lead" hidden><input id="noteIn" maxlength="300"><button id="post" data-t="Duyuruyu yayınla|Post announcement"></button></div>
-<div id="top"></div>
-<div id="event" hidden><h2 id="evTitle"></h2><button id="yes" data-t="Katılıyorum|I will join"></button><button id="no" data-t="Katılamıyorum|I cannot join"></button><p id="mineEv"></p></div>
-<div class="lead" hidden><input id="evIn" maxlength="80"><button id="evPost" data-t="Etkinlik aç|Open event"></button></div>
 <h2 data-t="Kaynaklarım|My resources"></h2><div id="form"></div><button id="save" data-t="Kaydet|Save"></button><button id="out" data-t="Çıkış yap|Sign out"></button>
-<div id="admin" hidden><h2 data-t="Tüm üyeler|All members"></h2><input id="find"><p id="info"></p><button id="remind" data-t="Hatırlatma mesajını kopyala|Copy reminder message"></button><textarea id="remText" rows="4" style="width:100%" hidden></textarea>
-<p id="attInfo" style="white-space:pre-wrap"></p><div class="wrap"><table id="table"></table></div>
-<div id="hist"></div>
-<div class="lead" hidden><span data-t="Haftalık ilk 3 kaynağı: |Weekly top 3 resource: "></span><select id="topPick"></select></div>
+<div id="admin" hidden><h2 data-t="Tüm üyeler|All members"></h2><input id="find"><p id="info"></p><div class="wrap"><table id="table"></table></div>
 <h2 data-t="Klan hedefleri|Clan goals"></h2><div id="goals"></div>
 <div class="lead" hidden><select id="pick"></select><input id="num" type="number" min="0"><button id="goal" data-t="Hedef koy|Set goal"></button>
 <h2 data-t="Kaynak başlıkları|Resource names"></h2><div id="heads"></div><input id="res" maxlength="30"><button id="add" data-t="Kaynak ekle|Add resource"></button></div></div></section>
@@ -44,7 +31,7 @@ const auth=firebase.auth(),db=firebase.firestore(),$=id=>document.getElementById
 let en=false;try{en=localStorage.getItem("lang")==="en"}catch(e){}
 const T=(a,b)=>en?b:a;
 const EN={"çekiç":"Hammer","altın":"Gold","elmas":"Gem","yumurta":"Egg","beceri bileti":"Skill ticket","zindan anahtarı":"Dungeon key","birleştirilecek beceri":"Skills to merge","binek anahtarı":"Mount key","binek birleştirme":"Mount merge","yumurta kabuğu":"Eggshell","birleştirilecek yumurta":"Eggs to merge","yeşil tüp":"Green potion"};
-let cols=["Çekiç","Altın","Elmas","Yumurta","Beceri bileti","Zindan anahtarı"],labels={},goals={},roles={},mine={name:"",v:{}},members=[],stops=[],leader=false,key=null,asc=false,ev=null,att=[],best=null,sel=null;
+let cols=["Çekiç","Altın","Elmas","Yumurta","Beceri bileti","Zindan anahtarı"],labels={},goals={},roles={},mine={name:"",v:{}},members=[],stops=[],leader=false,key=null,asc=false;
 const name=c=>labels[c]||c,show=c=>en&&EN[name(c).trim().toLocaleLowerCase("tr")]||name(c);
 const el=(t,x)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;return e};
 const say=x=>$("msg").textContent=x;
@@ -70,10 +57,11 @@ function table(){
   const head=el("tr");
   [["@name",T("Üye","Member")],["@at",T("Son giriş","Last entry")],...cols.map(c=>[c,show(c)])].forEach(([k,t])=>{
     const th=el("th",t+(k===key?(asc?" ▲":" ▼"):""));th.onclick=()=>{asc=k===key?!asc:k==="@name";key=k;table()};head.append(th)});
+  const done=m=>ms(m)&&week(ms(m))===week(Date.now());
   const q=$("find").value.toLocaleLowerCase("tr");
   const rows=members.map(m=>{
     const r=el("tr");r.style.color=done(m)?"":"#ff7b7b";r.hidden=!m.name.toLocaleLowerCase("tr").includes(q);
-    const who=el("td",m.name);who.style.textDecoration="underline";who.onclick=()=>{sel=m.id;history()};r.append(who,el("td",m.at?m.at.toDate().toLocaleString("tr",{dateStyle:"short",timeStyle:"short"}):"—"));
+    r.append(el("td",m.name),el("td",m.at?m.at.toDate().toLocaleString("tr",{dateStyle:"short",timeStyle:"short"}):"—"));
     cols.forEach(c=>{const td=el("td",num(m.v[c])),d=m.p?(m.v[c]||0)-(m.p[c]||0):0;
       if(d){const s=el("small",(d>0?" +":" ")+num(d));s.style.color=d>0?"#7ddc8a":"#ffb020";td.append(s)}r.append(td)});
     if(leader){const td=el("td");
@@ -91,36 +79,8 @@ function table(){
   $("goals").replaceChildren(...cols.filter(c=>goals[c]>0).map(c=>{
     const d=el("div"),p=el("progress"),s=sum(c);p.max=goals[c];p.value=Math.min(s,goals[c]);
     d.append(el("div",show(c)+": "+num(s)+" / "+num(goals[c])+" (%"+Math.floor(s*100/goals[c])+")"),p);return d}));
-  history();attendance();publish();
-}
-const done=m=>m.at&&week(m.at.toMillis())===week(Date.now());
-function history(){
-  const m=members.find(x=>x.id===sel);if(!m)return $("hist").replaceChildren();
-  const h=Object.entries(m.h||{}).sort().slice(-14);
-  $("hist").replaceChildren(el("h2",m.name+T(" – geçmiş"," – history")),...cols.filter(c=>h.some(x=>x[1][c])).flatMap(c=>{
-    const max=Math.max(...h.map(x=>x[1][c]||0),1);
-    return [el("h3",show(c)),...h.map(([d,v])=>{const row=el("div"),bar=el("div");row.append(el("small",d.slice(8)+"."+d.slice(5,7)+"  "+num(v[c])),bar);
-      bar.style.cssText="height:8px;background:#ff8a4c;width:"+((v[c]||0)*100/max)+"%";return row})]}));
-}
-function attendance(){
-  if(!ev||!ev.title)return $("attInfo").textContent="";
-  const a=att.filter(x=>x.e===ev.id),list=y=>a.filter(x=>x.yes===y).map(x=>x.name);
-  $("attInfo").textContent=T("Katılıyor","Joining")+" ("+list(true).length+"): "+list(true).join(", ")+"\n"+T("Katılamıyor","Not joining")+" ("+list(false).length+"): "+list(false).join(", ");
-}
-let lastTop="";
-function publish(){
-  const res=$("topPick").value;if(!leader||!best||!res)return;
-  const list=members.filter(m=>m.bw===week(Date.now())).map(m=>({name:m.name,g:(m.v[res]||0)-(m.b[res]||0)})).filter(x=>x.g>0).sort((a,b)=>b.g-a.g).slice(0,3);
-  const next={res,w:week(Date.now()),list},sig=JSON.stringify(next);
-  if(sig===lastTop||sig===JSON.stringify({res:best.res,w:best.w,list:best.list}))return;
-  lastTop=sig;db.doc("config/top").set(next).catch(err);
-}
-function drawTop(){
-  const ok=best&&best.w===week(Date.now())&&best.list&&best.list.length;
-  $("top").replaceChildren(...(ok?[el("h2",T("Haftanın ilk 3’ü: ","Top 3 this week: ")+show(best.res)),...best.list.map((x,i)=>el("div",["🥇","🥈","🥉"][i]+" "+x.name+" +"+num(x.g)))]:[]));
 }
 function options(){
-  const t=$("topPick").value||best&&best.res;$("topPick").replaceChildren(...cols.map(c=>{const o=el("option",show(c));o.value=c;return o}));if(cols.includes(t))$("topPick").value=t;
   const old=$("pick").value;
   $("pick").replaceChildren(...cols.map(c=>{const o=el("option",show(c));o.value=c;return o}));
   if(cols.includes(old))$("pick").value=old;
@@ -145,23 +105,9 @@ $("save").onclick=async()=>{
     let n=0;
     if(!leader){n=o&&o.at&&day(o.at.toMillis())===day(Date.now())?(o.n||0)+1:1;
       if(n>2)return say(T("Bugünkü 2 giriş hakkını kullandın.","You have used both entries for today."))}
-    const w=week(Date.now()),h={...(o&&o.h),[day(Date.now())]:{...mine.v}};
-    Object.keys(h).sort().slice(0,-30).forEach(k=>delete h[k]);
-    await ref.set({name:mine.name,v:mine.v,p:o?o.v:{},h,bw:w,b:o&&o.bw===w?o.b:(o?o.v:{...mine.v}),at:firebase.firestore.FieldValue.serverTimestamp(),n});
+    await ref.set({name:mine.name,v:mine.v,p:o?o.v:{},at:firebase.firestore.FieldValue.serverTimestamp(),n});
     say(T("Kaydedildi.","Saved.")+(leader?"":" "+n+"/2"));
   }catch(e){err(e)}
-};
-$("topPick").onchange=()=>publish();
-$("evPost").onclick=()=>db.doc("config/event").set({title:$("evIn").value.trim(),id:String(Date.now())}).then(()=>$("evIn").value="",err);
-const join=yes=>{if(!mine.name)return say(T("Önce adını yazıp kaydet.","Save your name first."));
-  db.doc("attend/"+auth.currentUser.uid).set({name:mine.name,yes,e:ev.id}).catch(err)};
-$("yes").onclick=()=>join(true);$("no").onclick=()=>join(false);
-$("remind").onclick=async()=>{
-  const names=members.filter(m=>!done(m)).map(m=>m.name);
-  if(!names.length)return say(T("Herkes bu hafta giriş yapmış.","Everyone has entered this week."));
-  const text=T("Bu hafta kaynak girmeyenler","Not entered this week")+": "+names.join(", ")+"\nhttps://qops-klan.github.io";
-  $("remText").value=text;$("remText").hidden=false;
-  try{await navigator.clipboard.writeText(text);say(T("Kopyalandı.","Copied."))}catch(e){$("remText").select()}
 };
 const creds=()=>[$("mail").value.trim(),$("pass").value];
 $("in").onclick=()=>auth.signInWithEmailAndPassword(...creds()).catch(err);
@@ -169,7 +115,7 @@ $("up").onclick=()=>auth.createUserWithEmailAndPassword(...creds()).catch(err);
 $("forgot").onclick=()=>auth.sendPasswordResetEmail($("mail").value.trim()).then(()=>say(T("Sıfırlama e-postası gönderildi.","Password reset email sent."))).catch(err);
 $("out").onclick=()=>auth.signOut();
 auth.onAuthStateChanged(async u=>{
-  stops.forEach(s=>s());stops=[];mine={name:"",v:{}};members=[];att=[];ev=null;best=null;sel=null;lastTop="";$("event").hidden=true;$("top").replaceChildren();$("hist").replaceChildren();$("remText").hidden=true;$("mineEv").textContent="";roles={};goals={};leader=false;say("");
+  stops.forEach(s=>s());stops=[];mine={name:"",v:{}};members=[];roles={};goals={};leader=false;say("");
   $("login").hidden=!!u;$("app").hidden=!u;$("admin").hidden=true;$("note").hidden=true;
   document.querySelectorAll(".lead").forEach(e=>e.hidden=true);
   if(!u)return;
@@ -182,17 +128,36 @@ auth.onAuthStateChanged(async u=>{
     document.querySelectorAll(".lead").forEach(e=>e.hidden=!leader);
     watch(db.doc("config/cols"),s=>{if(s.exists){read();cols=s.data().cols;labels=s.data().labels||{};form()}options();editor();if(leader||helper)table()});
     watch(db.doc("config/note"),s=>{const t=s.exists?s.data().text:"";$("note").textContent="📢 "+t;$("note").hidden=!t;$("noteIn").value=t});
-    let my=null;
-    const drawEv=()=>{$("event").hidden=!(ev&&ev.title);if(!ev)return;$("evTitle").textContent="⚔️ "+ev.title;
-      $("mineEv").textContent=my&&my.e===ev.id?T("Cevabın: ","Your answer: ")+(my.yes?T("Katılıyorum","Joining"):T("Katılamıyorum","Not joining")):""};
-    watch(db.doc("config/event"),s=>{ev=s.exists?s.data():null;drawEv();if(leader||helper)attendance()});
-    watch(db.doc("attend/"+u.uid),s=>{my=s.exists?s.data():null;drawEv()});
-    watch(db.doc("config/top"),s=>{best=s.exists?s.data():{};if(best.res&&cols.includes(best.res))$("topPick").value=best.res;drawTop();if(leader)publish()});
     if(leader||helper){$("admin").hidden=false;
-      watch(db.collection("attend"),q=>{att=q.docs.map(x=>x.data());attendance()});
       watch(db.doc("config/goals"),s=>{goals=s.exists?s.data().g:{};table()});
       watch(db.collection("members"),q=>{members=q.docs.map(x=>({id:x.id,...x.data()}));table()})}
     if(leader)watch(db.collection("roles"),q=>{roles={};q.docs.forEach(x=>roles[x.id]=true);table()});
   }catch(e){err(e)}
 });
-</script></body></html>
+</script><script>
+(()=>{
+let en=false;try{en=localStorage.getItem("lang")==="en"}catch(e){}
+const box=document.createElement("details"),head=document.createElement("summary"),text=document.createElement("p"),edit=document.createElement("div"),area=document.createElement("textarea"),ok=document.createElement("button");
+head.textContent=en?"📜 Clan rules":"📜 Klan kuralları";head.style.fontWeight="700";
+box.style.cssText="background:#323f52;border-radius:8px;padding:12px;margin:12px 0";
+text.style.whiteSpace="pre-wrap";
+area.rows=8;area.maxLength=3000;area.placeholder=en?"One rule per line":"Her satıra bir kural yaz";
+area.style.cssText="width:100%;box-sizing:border-box;font:inherit";
+ok.textContent=en?"Save rules":"Kuralları kaydet";
+edit.append(area,ok);box.append(head,text,edit);
+document.getElementById("app").prepend(box);
+ok.onclick=()=>db.doc("config/rules").set({text:area.value.trim()}).then(()=>say(en?"Rules saved.":"Kurallar kaydedildi."),err);
+auth.onAuthStateChanged(async u=>{
+  edit.hidden=true;area.value="";box.hidden=true;
+  if(!u)return;
+  let admin=false;
+  try{admin=(await db.doc("admins/"+u.uid).get()).exists||(await db.doc("roles/"+u.uid).get()).exists}catch(e){err(e)}
+  edit.hidden=!admin;
+  stops.push(db.doc("config/rules").onSnapshot(s=>{
+    const t=s.exists?s.data().text:"";
+    text.textContent=t;area.value=t;box.hidden=!t&&!admin;
+  },err));
+});
+})();
+</script>
+</body></html>

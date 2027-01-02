@@ -331,4 +331,79 @@ T("Şifreni unuttuysan e-postanı yazıp \"Şifremi unuttum\"a bas.","Forgot you
 d.append(h,o);document.getElementById("login").before(d);
 })();
 </script>
+<script>
+(()=>{
+const css="background:#323f52;border-radius:8px;padding:12px;margin:12px 0",full="width:100%;margin:4px 0;box-sizing:border-box;font:inherit";
+const admin=document.getElementById("admin");
+const power=el("details"),powerList=el("div");
+power.style.cssText=css;const ph=el("summary",T("⚔️ Güç sıralaması (ilk 10)","⚔️ Power ranking (top 10)"));ph.style.fontWeight="700";power.append(ph,powerList);
+const reqs=el("div"),notes=el("div"),pick=el("select"),area=el("textarea"),noteList=el("div");
+reqs.style.cssText=notes.style.cssText=css;area.rows=3;area.maxLength=500;area.placeholder=T("Bu üye hakkında not (boş kaydedersen silinir)","Note about this member (save empty to remove)");
+pick.style.cssText=area.style.cssText=full;
+const ask=el("button");
+document.getElementById("out").after(ask);
+let lead=false,staff=false,all={},asks=[],mineAsk=false,best=null,ready=false;
+const head=el("b",T("📝 Üye notları (yalnızca yöneticiler)","📝 Member notes (admins only)"));
+notes.append(head,pick,area,btn(T("Notu kaydet","Save note"),()=>{
+  const id=pick.value;if(!id)return;const t=area.value.trim(),d=db.doc("notes/"+id);
+  (t?d.set({t}):d.delete()).then(()=>say(T("Not kaydedildi.","Note saved.")),err)}),noteList);
+admin.prepend(reqs,notes);
+document.getElementById("app").querySelector("h2").before(power);
+const nameOf=id=>(members.find(m=>m.id===id)||{}).name;
+function showNotes(){
+  const old=pick.value,ms=[...members].sort((a,b)=>a.name.localeCompare(b.name,"tr"));
+  pick.replaceChildren(...ms.map(m=>{const o=el("option",m.name);o.value=m.id;return o}));
+  if(ms.some(m=>m.id===old))pick.value=old;
+  if(pick.value!==old)area.value=all[pick.value]||"";
+  noteList.replaceChildren(...ms.filter(m=>all[m.id]).map(m=>el("div","• "+m.name+": "+all[m.id])));
+}
+pick.onchange=()=>area.value=all[pick.value]||"";
+function showReqs(){
+  reqs.hidden=!asks.length;
+  reqs.replaceChildren(el("b",T("🗑️ Silme istekleri","🗑️ Deletion requests")),...asks.map(a=>{
+    const d=el("div",(nameOf(a.id)||a.name)+" ("+(a.e||"?")+") ");
+    if(lead)d.append(btn(T("Kaydını sil","Delete record"),()=>{
+      if(!confirm((nameOf(a.id)||a.name)+T(" kaydı silinsin mi?",": delete?")))return;
+      db.doc("notes/"+a.id).delete().catch(()=>{});
+      db.doc("roles/"+a.id).delete().then(()=>db.doc("members/"+a.id).delete()).then(()=>db.doc("attend/"+a.id).delete()).catch(err)}));
+    return d}));
+}
+function showAsk(){ask.textContent=mineAsk?T("Silme isteğimi geri al","Cancel my deletion request"):T("🗑️ Hesabımın silinmesini iste","🗑️ Request account deletion")}
+ask.onclick=()=>{
+  const u=auth.currentUser;if(!u)return;
+  if(!mineAsk&&!confirm(T("Yöneticiden kaydını ve hesabını silmesi istensin mi?","Ask the leader to delete your record and account?")))return;
+  const d=db.doc("attend/"+u.uid),was=mineAsk;
+  (was?d.delete():d.set({name:(mine.name||"?").slice(0,30),yes:true,del:true,e:u.email||""})).then(()=>say(!was?T("İstek gönderildi.","Request sent."):T("İstek geri alındı.","Request cancelled.")),err);
+};
+function showPower(){
+  const list=best&&best.list||[];power.hidden=!list.length;
+  powerList.replaceChildren(...list.map((x,i)=>el("div",(i+1)+". "+x.n+" — "+num(x.p))));
+}
+function publish(){
+  if(!lead||!ready||!members.length)return;
+  const col=cols.find(c=>name(c).trim().toLocaleLowerCase("tr")==="güç puanı");
+  const list=col?members.filter(m=>m.v[col]>0).map(m=>({n:m.name,p:m.v[col]})).sort((a,b)=>b.p-a.p).slice(0,10):[];
+  const old=best&&best.list||[];
+  if(old.length!==list.length||list.some((x,i)=>x.n!==old[i].n||x.p!==old[i].p))db.doc("config/power").set({list}).catch(err);
+}
+auth.onAuthStateChanged(async u=>{
+  lead=staff=ready=mineAsk=false;all={};asks=[];best=null;area.value="";pick.replaceChildren();noteList.replaceChildren();
+  reqs.hidden=notes.hidden=power.hidden=ask.hidden=true;showAsk();
+  if(!u)return;
+  try{lead=(await db.doc("admins/"+u.uid).get()).exists;staff=lead||(await db.doc("roles/"+u.uid).get()).exists}catch(e){err(e)}
+  if(auth.currentUser!==u)return;
+  const watch=(ref,fn,bad=err)=>stops.push(ref.onSnapshot(fn,bad));
+  ask.hidden=lead;
+  watch(db.doc("config/power"),s=>{best=s.exists?s.data():null;ready=true;showPower();publish()});
+  if(!lead)watch(db.doc("attend/"+u.uid),s=>{mineAsk=!!(s.exists&&s.data().del);showAsk()});
+  if(!staff)return;
+  notes.hidden=false;
+  watch(db.collection("members"),()=>setTimeout(()=>{showNotes();showReqs();publish()}));
+  watch(db.collection("attend"),q=>{asks=q.docs.map(x=>({id:x.id,...x.data()})).filter(a=>a.del);showReqs()});
+  watch(db.collection("notes"),q=>{all={};q.docs.forEach(x=>all[x.id]=x.data().t);area.value=all[pick.value]||"";showNotes()},
+    ()=>noteList.replaceChildren(el("p",T("Notlar için Firebase kurallarının güncellenmesi gerekiyor.","Update the Firebase rules to use notes."))));
+  watch(db.doc("config/cols"),()=>setTimeout(publish));
+});
+})();
+</script>
 </body></html>

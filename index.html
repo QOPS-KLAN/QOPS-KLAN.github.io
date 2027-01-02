@@ -455,4 +455,29 @@ auth.onAuthStateChanged(async u=>{
 });
 })();
 </script>
+<script>
+(()=>{
+const DAYS=[null,
+["Çekiç (ekipman üret), zindan anahtarı, beceri","Hammers (forge), dungeon keys, skills"],
+["Demirhane, teknoloji, binek","Forge upgrades, tech tree, mounts"],
+["Çekiç (ekipman üret), beceri, yumurta","Hammers (forge), skills, eggs"],
+["Demirhane, zindan anahtarı, binek","Forge upgrades, dungeon keys, mounts"],
+["Çekiç (ekipman üret), teknoloji ağacı, yumurta çıkar, evcil hayvan/yumurta birleştir","Hammers (forge), tech tree, hatch eggs, merge pets/eggs"],
+["Dövüş günü","Fight day"]];
+const box=document.createElement("div");
+box.style.cssText="background:#323f52;border:2px solid #ff8a4c;border-radius:8px;padding:12px;margin:12px 0";
+document.getElementById("app").prepend(box);
+function draw(){
+  const now=new Date(),u=now.getUTCDay(),d=u===0?6:u-1;
+  const end=Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate()+1),m=Math.max(0,Math.ceil((end-now)/6e4));
+  const left=Math.floor(m/60)+T(" saat "," h ")+(m%60)+T(" dakika"," min");
+  const line=(t,bold)=>{const e=el("div",t);if(bold)e.style.fontWeight="700";return e};
+  if(!d)return box.replaceChildren(line(T("😴 Savaş arası","😴 War break"),true),line(T("Yeni savaşa: ","Next war in: ")+left),line(T("1. gün: ","Day 1: ")+T(...DAYS[1])));
+  const next=d<6?T("Yarın: ","Tomorrow: ")+T(...DAYS[d+1]):T("Yarın: savaş arası","Tomorrow: war break");
+  box.replaceChildren(line(T("⚔️ Savaş günü ","⚔️ War day ")+d+"/6",true),line(T("Bugün: ","Today: ")+T(...DAYS[d])),
+    line(T("Günün bitmesine: ","Day ends in: ")+left),el("small",next));
+}
+draw();setInterval(draw,30000);
+})();
+</script>
 </body></html>

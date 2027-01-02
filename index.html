@@ -589,4 +589,10 @@ const above=[];for(const c of app.children){if(c===h2)break;above.push(c)}
 for(const c of above){if(c.id!=="note")admin.parentNode===app?app.insertBefore(c,admin):app.append(c)}
 })();
 </script>
+<style>
+#form{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;margin:8px 0}
+#form label{display:flex;flex-direction:column;justify-content:flex-end;margin:0;min-width:0;font-size:14px}
+#form label:first-child{grid-column:1/-1}
+#form input{width:100%;min-width:0;box-sizing:border-box;margin:2px 0 0;padding:7px 8px}
+</style>
 </body></html>

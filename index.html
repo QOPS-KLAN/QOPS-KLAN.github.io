@@ -118,7 +118,7 @@ $("save").onclick=async()=>{
     const h=[...(o&&Array.isArray(o.h)?o.h:[]),{t:Date.now(),v:{...mine.v}}].slice(-30);
     await ref.set({name:mine.name,v:{...mine.v},p:o?o.v:{},at:firebase.firestore.FieldValue.serverTimestamp(),n,bw:w,b,h,r:mine.r||{}});
     say(T("Kaydedildi.","Saved."));
-  }catch(e){if(e.code==="permission-denied"&&!leader)say(T("Kaydedilemedi: bugünkü 2 giriş hakkın dolmuş olabilir. Yarın tekrar dene.","Not saved: you may have used both entries for today. Try again tomorrow."));else err(e)}
+  }catch(e){if(e.code==="permission-denied"&&!leader)say(T("Kaydedilemedi: izin verilmedi. Yöneticiye haber ver.","Not saved: permission denied. Please tell the leader."));else err(e)}
 };
 const creds=()=>[$("mail").value.trim(),$("pass").value];
 $("in").onclick=()=>auth.signInWithEmailAndPassword(...creds()).catch(err);

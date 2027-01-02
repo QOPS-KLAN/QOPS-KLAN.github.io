@@ -491,12 +491,12 @@ draw();setInterval(draw,30000);
 </script>
 <script>
 (()=>{
-const DEF={"çekiç":3,"beceri bileti":3.59,"binek anahtarı":13.04,"birleştirilecek yumurta":1250,"binek birleştirme":600};
+const DEF={"çekiç":3,"beceri bileti":6.47,"birleştirilecek beceri":225,"zindan anahtarı":5400,"binek anahtarı":13.04,"birleştirilecek yumurta":1250,"binek birleştirme":600};
 const box=el("details"),head=el("summary",T("🧮 Tahmini savaş puanı","🧮 Estimated war points")),edit=el("div"),fields=el("div"),list=el("div");
 box.style.cssText="background:#323f52;border-radius:8px;padding:12px;margin:12px 0";head.style.fontWeight="700";
 let saved={},lead=false,dirty=false;
 const key=c=>name(c).trim().toLocaleLowerCase("tr");
-const rate=(c,r)=>{const k=key(c);if(r&&k==="beceri bileti"&&r.s>0)return 125*5/r.s;if(r&&k==="binek anahtarı"&&r.mc>0)return 600*(r.mn||1)*(1+(r.mx||0)/100)/r.mc;if(r&&k==="yumurta kabuğu"&&r.er>0)return r.er*(1+(r.ex||0)/100)/(r.ec||100);return saved[k]??DEF[k]??0};
+const rate=(c,r)=>{const k=key(c);if(r&&k==="beceri bileti"&&r.s>0)return 225*5/r.s;if(r&&k==="binek anahtarı"&&r.mc>0)return 600*(r.mn||1)*(1+(r.mx||0)/100)/r.mc;if(r&&k==="yumurta kabuğu"&&r.er>0)return r.er*(1+(r.ex||0)/100)/(r.ec||100);return saved[k]??DEF[k]??0};
 const points=(v,r)=>Math.round(cols.filter(c=>key(c)!=="güç puanı").reduce((s,c)=>s+(v[c]||0)*rate(c,r),0));
 edit.append(el("p",T("1 adet kaynak kaç puan eder? (0 = sayılmaz)","Points for 1 unit of each resource (0 = ignored)")),fields,
   btn(T("Puan değerlerini kaydet","Save point values"),()=>{
@@ -534,7 +534,7 @@ my.append(myHead,el("p",T("Kendi değerlerini gir; puanın bunlara göre hesapla
 document.getElementById("save").before(my);
 const H="çekiç",Z="zindan anahtarı",S1="beceri bileti",S2="birleştirilecek beceri",M1="binek anahtarı",M2="binek birleştirme",E1="yumurta kabuğu",E2="birleştirilecek yumurta",P="yeşil tüp";
 const WAR={1:[H,Z,S1,S2],2:[M1,M2,P],3:[H,S1,S2,E1,E2],4:[Z,M1,M2],5:[H,P,E1,E2],6:[]};
-const onDay=d=>cols.filter(c=>WAR[d].includes(key(c))).map(c=>({c,have:(mine.v||{})[c]||0,r:rate(c,mine.r)}));
+const onDay=d=>cols.filter(c=>WAR[d].includes(key(c))).map(c=>({c,have:(mine.v||{})[c]||0,r:d===1&&key(c)===H&&rate(c,mine.r)>0?4:rate(c,mine.r)}));
 const sum=d=>Math.round(onDay(d).reduce((s,x)=>s+x.have*x.r,0));
 function mineDraw(){
   total.textContent=T("Tüm kaynaklarımın toplam puanı: ","Total points of all my resources: ")+num(points(mine.v||{},mine.r));

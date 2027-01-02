@@ -523,7 +523,7 @@ function draw(){
 }
 box.ontoggle=draw;
 const today=el("div");today.style.cssText="margin:14px 0;border:1px solid #ff8a4c;border-radius:8px;padding:10px";
-const my=el("details"),myHead=el("summary",T("👤 Benim bölümüm (savaş bilgilerim)","👤 My section (war info)")),total=el("b");
+const my=el("details"),myHead=el("summary",T("👤 Benim bölümüm","👤 My section")),total=el("b");
 my.style.cssText=box.style.cssText+";border:2px solid #ff8a4c";myHead.style.fontWeight="700";
 const cost=el("input"),age=el("select");cost.type="number";cost.min=50;cost.max=200;cost.placeholder="174";
 [["",T("Seçilmedi (3 puan sayılır)","Not set (counted as 3)")],["1",T("1 puan: İlkel – Erken Modern","1 point: Primitive – Early Modern")],["2",T("2 puan: Modern – Yıldızlararası","2 points: Modern – Interstellar")],["3",T("3 puan: Çoklu Evren ve üstü","3 points: Multiverse and above")]].forEach(([v,t])=>{const o=el("option",t);o.value=v;age.append(o)});
@@ -592,6 +592,16 @@ const first=above.find(c=>c.id!=="note")||admin,wrap=document.createElement("det
 wrap.id="res";h2.before(wrap);wrap.append(sum);sum.append(h2);
 while(wrap.nextSibling&&wrap.nextSibling!==first)wrap.append(wrap.nextSibling);
 auth.onAuthStateChanged(()=>{wrap.open=false});
+// Benim bölümüm, Kaynaklarım'ın sağında
+const mySec=document.getElementById("save").previousElementSibling;
+const pair=document.createElement("div");pair.id="pair";wrap.before(pair);pair.append(wrap,mySec);mySec.id="mysec";mySec.style.cssText="";
+const sv=document.createElement("button"),note=document.createElement("p"),msg=document.getElementById("msg");
+sv.type="button";sv.textContent=document.getElementById("save").textContent||T("Kaydet","Save");
+let mineSave=false;
+sv.onclick=()=>{mineSave=true;sv.textContent=document.getElementById("save").textContent;note.textContent="";document.getElementById("save").click()};
+new MutationObserver(()=>{if(mineSave)note.textContent=msg.textContent}).observe(msg,{childList:true,characterData:true,subtree:true});
+auth.onAuthStateChanged(()=>{mineSave=false;note.textContent="";sv.textContent=T("Kaydet","Save")});
+mySec.append(sv,note);
 })();
 </script>
 <style>
@@ -599,10 +609,15 @@ auth.onAuthStateChanged(()=>{wrap.open=false});
 #form label{display:flex;flex-direction:column;justify-content:flex-end;margin:0;min-width:0;font-size:14px}
 #form label:first-child{grid-column:1/-1}
 #form input{width:100%;min-width:0;box-sizing:border-box;margin:2px 0 0;padding:7px 8px}
-#res{margin:8px 0}
-#res>summary{cursor:pointer;display:flex;align-items:center;gap:8px;padding:0 12px;border:2px solid #ff8a50;border-radius:12px}
-#res>summary::before{content:"▶"}
-#res[open]>summary::before{content:"▼"}
-#res>summary h2{margin:10px 0}
+#pair{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0;align-items:stretch}
+#pair>details{flex:1 1 0;min-width:0;margin:0;border:2px solid #ff8a50;border-radius:12px;box-sizing:border-box}
+#pair>details[open]{flex-basis:100%}
+#pair>details>summary{cursor:pointer;display:flex;align-items:center;gap:6px;min-height:52px;padding:0 8px;font-size:15px;font-weight:700;list-style:none}
+#pair>details>summary::-webkit-details-marker{display:none}
+#pair>details>summary::before{content:"▶";font-size:12px}
+#pair>details[open]>summary::before{content:"▼"}
+#res>summary h2{margin:0;font-size:15px}
+#res[open],#mysec[open]{padding:0 10px 10px}
+#res[open]>summary,#mysec[open]>summary{padding:0}
 </style>
 </body></html>

@@ -185,6 +185,7 @@ gems: the pink diamond counter.
 power: the player's total power, next to a crossed-swords icon under the player's own name. Ignore opponents and other players.
 playerName: the player's own game name, shown at the top left of the main screen above their total power. Never another player's name, for example from chat or a ranking list.
 forgeLevel: the number on the player's own forge button next to the anvil (Turkish "Demirhane Seviye 32", English "Forge Level 32"). Give only the number. Not an item level such as "Sv. 74".
+skillLevel, mountLevel, petLevel: the small level ("Sv." or "Lv.") written under the round "i" button next to the Summon button: skillLevel on the skills screen, mountLevel on the mounts screen, petLevel on the pets screen. Give only the number. Not the level of an individual skill, mount, pet or item, and not the progress such as 35/110.
 skillCost: the ticket number written on the "Summon x5" button of the skills screen (not the ticket counter).
 mountCost and mountCount: on the mounts screen, the key number written on the "Summon" button and the x-multiplier on it (for example 46 and 1). Not the key counter.
 eggCost: the eggshell number written on the "Summon x1" button of the pets screen (not the eggshell counter). Omit it if the button shows another multiplier.
@@ -237,6 +238,10 @@ pick.onchange=async()=>{
     read();
     const fl=data.forgeLevel!=null?parse(String(data.forgeLevel).replace(/[^0-9]/g,"")):null;
     if(fl>0&&fl<1000){mine.r={...mine.r,fl};filled.push((en?"Forge level: ":"Demirhane seviyesi: ")+fl)}
+    for(const [id,key,label] of [["skillLevel","sl",en?"Skill level: ":"Beceri seviyesi: "],["mountLevel","ml",en?"Mount level: ":"Binek seviyesi: "],["petLevel","pl",en?"Pet level: ":"Evcil hayvan seviyesi: "]]){
+      const p=data[id]!=null?parse(String(data[id]).replace(/[^0-9]/g,"")):null;
+      if(p>0&&p<1000){mine.r={...mine.r,[key]:p};filled.push(label+p)}
+    }
     const c=data.skillCost!=null?parse(data.skillCost):null;
     if(c>=50&&c<=200){mine.r={...mine.r,s:c};filled.push((en?"Summon cost: ":"Çağırma maliyeti: ")+c)}
     const mcost=data.mountCost!=null?parse(data.mountCost):null;
@@ -527,7 +532,7 @@ function draw(){
   if(!box.open)return;
   const ks=cols.filter(c=>key(c)!=="güç puanı");
   if(lead&&!dirty)fields.replaceChildren(...ks.map(c=>{const l=el("label",show(c)),i=el("input");i.type="number";i.min=0;i.step="any";i.value=rate(c);i.dataset.k=key(c);i.oninput=()=>dirty=true;l.append(i);return l}));
-  const forge=m=>m.r&&m.r.fl?T(" · Demirhane "," · Forge ")+m.r.fl:"";
+  const forge=m=>[["fl","Demirhane","Forge"],["sl","Beceri","Skill"],["ml","Binek","Mount"],["pl","Evcil","Pet"]].map(([k,a,b])=>m.r&&m.r[k]?" · "+T(a,b)+" "+m.r[k]:"").join("");
   const rows=members.map(m=>({n:m.name+forge(m),p:points(m.v,m.r)})).sort((a,b)=>b.p-a.p);
   const u=new Date().getUTCDay(),d=u===1?1:u===0?6:u-1;
   const todays=d===6?[]:members.map(m=>({n:m.name+forge(m),p:Math.round(cols.filter(c=>WAR[d].includes(key(c))).reduce((s,c)=>s+(m.v[c]||0)*dayRate(c,m.r,d),0))})).sort((a,b)=>b.p-a.p);
@@ -558,8 +563,10 @@ const e1=el("label",T("Yumurta \"Çağır x1\" düğmesinde yazan kabuk sayısı
 e1.append(ec);e2.append(ex);e3.append(er);
 const fl=el("input");fl.type="number";fl.min=0;fl.style.cssText=cost.style.cssText;
 const f1=el("label",T("Demirhane seviyen","Your forge level"));f1.append(fl);
+const lv=(tr,eng)=>{const i=el("input"),l=el("label",T(tr,eng));i.type="number";i.min=0;i.style.cssText=cost.style.cssText;l.append(i);return [i,l]};
+const [sl,s0]=lv("Beceri çağırma seviyesi (Sv.)","Skill summon level (Lv.)"),[ml,m0]=lv("Binek çağırma seviyesi (Sv.)","Mount summon level (Lv.)"),[pl,p0]=lv("Evcil hayvan çağırma seviyesi (Sv.)","Pet summon level (Lv.)");
 const title=t=>{const h=el("h3",t);h.style.cssText="margin:14px 0 4px;border-bottom:1px solid #66758c";return h};
-my.append(myHead,el("p",T("Kendi değerlerini gir; puanın bunlara göre hesaplanır. Bunları sen ve yöneticiler görür.","Enter your own values; your points are calculated from them. You and the admins can see them.")), title(T("🔨 Demirhane","🔨 Forge")),f1,title(T("🎟️ Beceriler","🎟️ Skills")),l1,title(T("🐎 Binekler","🐎 Mounts")),l3,l4,l5,title(T("🥚 Yumurtalar","🥚 Eggs")),e1,e2,e3,el("small",T("Değiştirdikten sonra Kaydet'e bas.","Press Save after changing.")),today,total);
+my.append(myHead,el("p",T("Kendi değerlerini gir; puanın bunlara göre hesaplanır. Bunları sen ve yöneticiler görür.","Enter your own values; your points are calculated from them. You and the admins can see them.")), title(T("🔨 Demirhane","🔨 Forge")),f1,title(T("🎟️ Beceriler","🎟️ Skills")),s0,l1,title(T("🐎 Binekler","🐎 Mounts")),m0,l3,l4,l5,title(T("🥚 Yumurtalar","🥚 Eggs")),p0,e1,e2,e3,el("small",T("Değiştirdikten sonra Kaydet'e bas.","Press Save after changing.")),today,total);
 document.getElementById("save").before(my);
 const wkBox=el("div"),wkSum=el("b"),wkNote=el("small",T("Her kaynak bir kez, en çok puan verdiği günde sayılır. Tahmindir.","Each resource is counted once, on its highest-scoring day. An estimate."));
 wkBox.style.cssText="margin:10px 0;border:1px solid #ff8a4c;border-radius:8px;padding:10px";wkNote.style.display="block";wkBox.append(wkSum,wkNote);
@@ -583,14 +590,14 @@ function mineDraw(){
   today.replaceChildren(head,...lines,week);
 }
 setInterval(()=>{if(auth.currentUser)mineDraw()},60000);
-const typed=()=>{mine.r={...mine.r,s:+cost.value>=50&&+cost.value<=200?+cost.value:0,h:+age.value||0,mc:Math.max(0,+mc.value||0),mn:Math.max(0,+mn.value||0),mx:Math.min(100,Math.max(0,+mx.value||0)),ec:Math.max(0,+ec.value||0),ex:Math.min(100,Math.max(0,+ex.value||0)),er:+er.value||0,fl:Math.max(0,Math.floor(+fl.value||0))};mineDraw()};
-fl.oninput=cost.oninput=mc.oninput=mn.oninput=mx.oninput=ec.oninput=ex.oninput=typed;er.onchange=typed;age.onchange=typed;
-const showMine=()=>{cost.value=mine.r&&mine.r.s||"";age.value=mine.r&&mine.r.h||"";mc.value=mine.r&&mine.r.mc||"";mn.value=mine.r&&mine.r.mn||"";mx.value=mine.r&&mine.r.mx||"";ec.value=mine.r&&mine.r.ec||"";ex.value=mine.r&&mine.r.ex||"";er.value=mine.r&&mine.r.er||"";fl.value=mine.r&&mine.r.fl||"";mineDraw()};
+const typed=()=>{mine.r={...mine.r,s:+cost.value>=50&&+cost.value<=200?+cost.value:0,h:+age.value||0,mc:Math.max(0,+mc.value||0),mn:Math.max(0,+mn.value||0),mx:Math.min(100,Math.max(0,+mx.value||0)),ec:Math.max(0,+ec.value||0),ex:Math.min(100,Math.max(0,+ex.value||0)),er:+er.value||0,fl:Math.max(0,Math.floor(+fl.value||0)),sl:Math.max(0,Math.floor(+sl.value||0)),ml:Math.max(0,Math.floor(+ml.value||0)),pl:Math.max(0,Math.floor(+pl.value||0))};mineDraw()};
+sl.oninput=ml.oninput=pl.oninput=fl.oninput=cost.oninput=mc.oninput=mn.oninput=mx.oninput=ec.oninput=ex.oninput=typed;er.onchange=typed;age.onchange=typed;
+const showMine=()=>{cost.value=mine.r&&mine.r.s||"";age.value=mine.r&&mine.r.h||"";mc.value=mine.r&&mine.r.mc||"";mn.value=mine.r&&mine.r.mn||"";mx.value=mine.r&&mine.r.mx||"";ec.value=mine.r&&mine.r.ec||"";ex.value=mine.r&&mine.r.ex||"";er.value=mine.r&&mine.r.er||"";fl.value=mine.r&&mine.r.fl||"";sl.value=mine.r&&mine.r.sl||"";ml.value=mine.r&&mine.r.ml||"";pl.value=mine.r&&mine.r.pl||"";mineDraw()};
 my.ontoggle=()=>{read();showMine()};
 document.getElementById("form").addEventListener("input",()=>{read();mineDraw()});
 document.addEventListener("qops-filled",showMine);
 auth.onAuthStateChanged(async u=>{
-  saved={};lead=dirty=false;box.open=false;my.open=false;cost.value=age.value=mc.value=mn.value=mx.value=ec.value=ex.value=er.value=fl.value="";total.textContent="";box.hidden=edit.hidden=true;fields.replaceChildren();list.replaceChildren();
+  saved={};lead=dirty=false;box.open=false;my.open=false;cost.value=age.value=mc.value=mn.value=mx.value=ec.value=ex.value=er.value=fl.value=sl.value=ml.value=pl.value="";total.textContent="";box.hidden=edit.hidden=true;fields.replaceChildren();list.replaceChildren();
   if(!u)return;
   let staff=false;
   try{lead=(await db.doc("admins/"+u.uid).get()).exists;staff=lead||(await db.doc("roles/"+u.uid).get()).exists}catch(e){err(e)}

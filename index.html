@@ -587,6 +587,11 @@ auth.onAuthStateChanged(async u=>{
 const app=document.getElementById("app"),h2=app.querySelector("h2"),admin=document.getElementById("admin");
 const above=[];for(const c of app.children){if(c===h2)break;above.push(c)}
 for(const c of above){if(c.id!=="note")admin.parentNode===app?app.insertBefore(c,admin):app.append(c)}
+// Kaynaklarım kapalı gelsin
+const first=above.find(c=>c.id!=="note")||admin,wrap=document.createElement("details"),sum=document.createElement("summary");
+wrap.id="res";h2.before(wrap);wrap.append(sum);sum.append(h2);
+while(wrap.nextSibling&&wrap.nextSibling!==first)wrap.append(wrap.nextSibling);
+auth.onAuthStateChanged(()=>{wrap.open=false});
 })();
 </script>
 <style>
@@ -594,5 +599,10 @@ for(const c of above){if(c.id!=="note")admin.parentNode===app?app.insertBefore(c
 #form label{display:flex;flex-direction:column;justify-content:flex-end;margin:0;min-width:0;font-size:14px}
 #form label:first-child{grid-column:1/-1}
 #form input{width:100%;min-width:0;box-sizing:border-box;margin:2px 0 0;padding:7px 8px}
+#res{margin:8px 0}
+#res>summary{cursor:pointer;display:flex;align-items:center;gap:8px;padding:0 12px;border:2px solid #ff8a50;border-radius:12px}
+#res>summary::before{content:"▶"}
+#res[open]>summary::before{content:"▼"}
+#res>summary h2{margin:10px 0}
 </style>
 </body></html>

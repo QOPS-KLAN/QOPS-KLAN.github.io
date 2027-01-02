@@ -39,6 +39,11 @@ const say=x=>$("msg").textContent=x;
 const err=e=>say(T("İşlem yapılamadı: ","Something went wrong: ")+(e.code||e.message));
 const LOC=en?"en-GB":"tr",pct=p=>en?p+"%":"%"+p;
 const num=n=>(n||0).toLocaleString(LOC);
+// Güç puanı oyundaki gibi yazılır: 51.1b
+const isPow=c=>!!c&&name(c).trim().toLocaleLowerCase("tr")==="güç puanı";
+const short=n=>{n=n||0;const a=Math.abs(n);for(const [d,u] of [[1e12,"t"],[1e9,"b"],[1e6,"m"],[1e3,"k"]])if(a>=d)return Number((n/d).toPrecision(3))+u;return String(n)};
+const unshort=t=>{const m=String(t).trim().toLowerCase().replace(/\s/g,"").match(/^([\d.,]+)([kmbt]?)$/);if(!m)return null;const n=m[2]?parseFloat(m[1].replace(",","."))*{k:1e3,m:1e6,b:1e9,t:1e12}[m[2]]:+m[1].replace(/[.,]/g,"");return Number.isFinite(n)?Math.round(n):null};
+const fmt=(c,n)=>isPow(c)?short(n):num(n);
 const day=t=>new Date(t+3*3600e3).toISOString().slice(0,10);
 const week=t=>Math.floor((Math.floor((t+3*3600e3)/864e5)+3)/7);
 const btn=(text,fn)=>{const b=el("button",text);b.onclick=fn;return b};
@@ -49,10 +54,10 @@ $("num").placeholder=T("Hedef (0 kaldırır)","Goal (0 removes)");$("res").place
 $("lang").textContent=en?"TR":"EN";
 $("lang").onclick=()=>{try{localStorage.setItem("lang",en?"tr":"en")}catch(e){}location.reload()};
 function form(){
-  const field=(text,k,val,isNum)=>{const l=el("label",text),i=el("input");i.value=val??"";i.dataset.k=k;if(isNum){i.type="number";i.min=0}else i.maxLength=30;i.oninput=read;l.append(i);return l};
+  const field=(text,k,val,isNum)=>{const l=el("label",text),i=el("input");i.value=val??"";i.dataset.k=k;if(isPow(k)){i.value=val==null?"":short(val);i.placeholder="51.1b"}else if(isNum){i.type="number";i.min=0}else i.maxLength=30;i.oninput=read;l.append(i);return l};
   $("form").replaceChildren(field(T("Oyundaki adın","Your game name"),"",mine.name),...cols.map(c=>field(show(c),c,mine.v[c],true)));
 }
-function read(){for(const i of $("form").querySelectorAll("input")){const k=i.dataset.k;if(!k)mine.name=i.value.trim();else if(i.value==="")delete mine.v[k];else mine.v[k]=Math.max(0,+i.value||0)}}
+function read(){for(const i of $("form").querySelectorAll("input")){const k=i.dataset.k;if(!k)mine.name=i.value.trim();else if(i.value==="")delete mine.v[k];else if(isPow(k)){const n=unshort(i.value);if(n!==null)mine.v[k]=n}else mine.v[k]=Math.max(0,+i.value||0)}}
 function table(){
   const ms=m=>m.at?m.at.toMillis():0,val=m=>key==="@at"?ms(m):(m.v[key]||0);
   if(key)members.sort((a,b)=>(key==="@name"?a.name.localeCompare(b.name,"tr"):val(a)-val(b))*(asc?1:-1));
@@ -64,8 +69,8 @@ function table(){
   const rows=members.map(m=>{
     const r=el("tr");r.style.color=done(m)?"":"#ff7b7b";r.hidden=!m.name.toLocaleLowerCase("tr").includes(q);
     r.append(el("td",m.name),el("td",m.at?m.at.toDate().toLocaleString(LOC,{dateStyle:"short",timeStyle:"short"}):"—"));
-    cols.forEach(c=>{const td=el("td",num(m.v[c])),d=m.p?(m.v[c]||0)-(m.p[c]||0):0;
-      if(d){const s=el("small",(d>0?" +":" ")+num(d));s.style.color=d>0?"#7ddc8a":"#ffb020";td.append(s)}r.append(td)});
+    cols.forEach(c=>{const td=el("td",fmt(c,m.v[c])),d=m.p?(m.v[c]||0)-(m.p[c]||0):0;
+      if(d){const s=el("small",(d>0?" +":d<0&&isPow(c)?" -":" ")+fmt(c,isPow(c)?Math.abs(d):d));s.style.color=d>0?"#7ddc8a":"#ffb020";td.append(s)}r.append(td)});
     if(leader){const td=el("td");
       if(m.id!==auth.currentUser.uid)td.append(btn(roles[m.id]?T("Yetkiyi al","Remove helper"):T("Yardımcı yap","Make helper"),()=>{
         if(!roles[m.id]&&Object.keys(roles).length>=3)return alert(T("En fazla 3 yardımcı olabilir.","You can have at most 3 helpers."));
@@ -75,12 +80,12 @@ function table(){
       r.append(td)}
     return r});
   const sum=c=>members.reduce((s,m)=>s+(m.v[c]||0),0);
-  const total=el("tr");total.append(el("th",T("Toplam","Total")),el("th"),...cols.map(c=>el("th",num(sum(c)))));
+  const total=el("tr");total.append(el("th",T("Toplam","Total")),el("th"),...cols.map(c=>el("th",fmt(c,sum(c)))));
   $("table").replaceChildren(head,...rows,total);
   $("info").textContent=T("Bu hafta giriş yapmayan: ","Not entered this week: ")+members.filter(m=>!done(m)).length;
   $("goals").replaceChildren(...cols.filter(c=>goals[c]>0).map(c=>{
     const d=el("div"),p=el("progress"),s=sum(c);p.max=goals[c];p.value=Math.min(s,goals[c]);
-    d.append(el("div",show(c)+": "+num(s)+" / "+num(goals[c])+" ("+pct(Math.floor(s*100/goals[c]))+")"),p);return d}));
+    d.append(el("div",show(c)+": "+fmt(c,s)+" / "+fmt(c,goals[c])+" ("+pct(Math.floor(s*100/goals[c]))+")"),p);return d}));
 }
 function options(){
   const old=$("pick").value;
@@ -225,7 +230,7 @@ pick.onchange=async()=>{
       const k=input.dataset.k;if(!k)continue;
       const id=ITEMS[name(k).trim().toLocaleLowerCase("tr")],n=id&&data[id]!=null?parse(data[id]):null;
       if(n===null)continue;
-      input.value=n;input.style.borderColor="#7ddc8a";filled.push(show(k)+": "+num(n));
+      input.value=isPow(k)?short(n):n;input.style.borderColor="#7ddc8a";filled.push(show(k)+": "+fmt(k,n));
     }
     const who=document.querySelector('#form input[data-k=""]'),pn=typeof data.playerName==="string"?data.playerName.trim().slice(0,30):"";
     if(who&&!who.value.trim()&&pn){who.value=pn;who.style.borderColor="#7ddc8a";filled.push((en?"Name: ":"İsim: ")+pn)}
@@ -296,7 +301,7 @@ setInterval(countdown,30000);
 function showTop(){
   const list=best&&best.w===week(Date.now())&&best.list||[];
   topTitle.textContent=T("🏆 Haftanın ilk 3'ü","🏆 Top 3 this week")+(best&&best.col?" — "+show(best.col):"");
-  topList.replaceChildren(...(list.length?list.map((x,i)=>el("div",["🥇","🥈","🥉"][i]+" "+x.n+"  +"+num(x.g))):[el("div",T("Bu hafta henüz artış yok.","No gains yet this week."))]));
+  topList.replaceChildren(...(list.length?list.map((x,i)=>el("div",["🥇","🥈","🥉"][i]+" "+x.n+"  +"+fmt(best.col,x.g))):[el("div",T("Bu hafta henüz artış yok.","No gains yet this week."))]));
   top.hidden=!list.length&&!admin;
 }
 function publish(){
@@ -317,8 +322,8 @@ function chart(){
   const svg=make("svg",{viewBox:"0 0 "+W+" "+H,width:"100%",role:"img","aria-label":show(c)});
   svg.append(make("polyline",{points:xy.join(" "),fill:"none",stroke:"#ff8a4c","stroke-width":2.5}),...xy.map(([x,y])=>make("circle",{cx:x,cy:y,r:3,fill:"#ffd24c"})));
   const date=t=>new Date(t).toLocaleDateString(LOC,{day:"2-digit",month:"2-digit"});
-  hisBox.replaceChildren(el("div",T("En yüksek: ","Highest: ")+num(hi)),svg,el("div",T("En düşük: ","Lowest: ")+num(lo)),
-    el("small",date(pts[0].t)+" → "+date(pts[pts.length-1].t)+" · "+T("Son: ","Latest: ")+num(vals[vals.length-1])));
+  hisBox.replaceChildren(el("div",T("En yüksek: ","Highest: ")+fmt(c,hi)),svg,el("div",T("En düşük: ","Lowest: ")+fmt(c,lo)),
+    el("small",date(pts[0].t)+" → "+date(pts[pts.length-1].t)+" · "+T("Son: ","Latest: ")+fmt(c,vals[vals.length-1])));
 }
 hisPick.onchange=chart;
 his.ontoggle=()=>{options(hisPick);chart()};
@@ -402,7 +407,7 @@ ask.onclick=()=>{
 };
 function showPower(){
   const list=best&&best.list||[];power.hidden=!list.length;
-  powerList.replaceChildren(...list.map((x,i)=>el("div",(i+1)+". "+x.n+" — "+num(x.p))));
+  powerList.replaceChildren(...list.map((x,i)=>el("div",(i+1)+". "+x.n+" — "+short(x.p))));
 }
 function publish(){
   if(!lead||!ready||!members.length)return;
@@ -453,8 +458,8 @@ function showGoals(){
   list.replaceChildren(...ks.map(c=>{
     const d=el("div"),p=el("progress"),g=goal[c],own=(me&&me.v&&me.v[c])||0,s=Math.max((total&&total[c])||0,own);
     d.style.margin="10px 0";p.max=g;p.value=Math.min(s,g);
-    d.append(el("div",show(c)+": "+num(s)+" / "+num(g)+" ("+pct(Math.floor(s*100/g))+")"),p,
-      el("small",T("Senin katkın: ","Your share: ")+num(own)+T(" — hedefin "," — of goal: ")+pct((Math.floor(own*1000/g)/10).toLocaleString(LOC))));
+    d.append(el("div",show(c)+": "+fmt(c,s)+" / "+fmt(c,g)+" ("+pct(Math.floor(s*100/g))+")"),p,
+      el("small",T("Senin katkın: ","Your share: ")+fmt(c,own)+T(" — hedefin "," — of goal: ")+pct((Math.floor(own*1000/g)/10).toLocaleString(LOC))));
     return d}));
 }
 function publish(){

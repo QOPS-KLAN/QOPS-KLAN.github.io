@@ -37,7 +37,8 @@ const name=c=>labels[c]||c,show=c=>en&&EN[name(c).trim().toLocaleLowerCase("tr")
 const el=(t,x)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;return e};
 const say=x=>$("msg").textContent=x;
 const err=e=>say(T("İşlem yapılamadı: ","Something went wrong: ")+(e.code||e.message));
-const num=n=>(n||0).toLocaleString("tr");
+const LOC=en?"en-GB":"tr",pct=p=>en?p+"%":"%"+p;
+const num=n=>(n||0).toLocaleString(LOC);
 const day=t=>new Date(t+3*3600e3).toISOString().slice(0,10);
 const week=t=>Math.floor((Math.floor((t+3*3600e3)/864e5)+3)/7);
 const btn=(text,fn)=>{const b=el("button",text);b.onclick=fn;return b};
@@ -62,7 +63,7 @@ function table(){
   const q=$("find").value.toLocaleLowerCase("tr");
   const rows=members.map(m=>{
     const r=el("tr");r.style.color=done(m)?"":"#ff7b7b";r.hidden=!m.name.toLocaleLowerCase("tr").includes(q);
-    r.append(el("td",m.name),el("td",m.at?m.at.toDate().toLocaleString("tr",{dateStyle:"short",timeStyle:"short"}):"—"));
+    r.append(el("td",m.name),el("td",m.at?m.at.toDate().toLocaleString(LOC,{dateStyle:"short",timeStyle:"short"}):"—"));
     cols.forEach(c=>{const td=el("td",num(m.v[c])),d=m.p?(m.v[c]||0)-(m.p[c]||0):0;
       if(d){const s=el("small",(d>0?" +":" ")+num(d));s.style.color=d>0?"#7ddc8a":"#ffb020";td.append(s)}r.append(td)});
     if(leader){const td=el("td");
@@ -79,7 +80,7 @@ function table(){
   $("info").textContent=T("Bu hafta giriş yapmayan: ","Not entered this week: ")+members.filter(m=>!done(m)).length;
   $("goals").replaceChildren(...cols.filter(c=>goals[c]>0).map(c=>{
     const d=el("div"),p=el("progress"),s=sum(c);p.max=goals[c];p.value=Math.min(s,goals[c]);
-    d.append(el("div",show(c)+": "+num(s)+" / "+num(goals[c])+" (%"+Math.floor(s*100/goals[c])+")"),p);return d}));
+    d.append(el("div",show(c)+": "+num(s)+" / "+num(goals[c])+" ("+pct(Math.floor(s*100/goals[c]))+")"),p);return d}));
 }
 function options(){
   const old=$("pick").value;
@@ -303,7 +304,7 @@ function chart(){
   const ns="http://www.w3.org/2000/svg",make=(t,a)=>{const e=document.createElementNS(ns,t);for(const k in a)e.setAttribute(k,a[k]);return e};
   const svg=make("svg",{viewBox:"0 0 "+W+" "+H,width:"100%",role:"img","aria-label":show(c)});
   svg.append(make("polyline",{points:xy.join(" "),fill:"none",stroke:"#ff8a4c","stroke-width":2.5}),...xy.map(([x,y])=>make("circle",{cx:x,cy:y,r:3,fill:"#ffd24c"})));
-  const date=t=>new Date(t).toLocaleDateString("tr",{day:"2-digit",month:"2-digit"});
+  const date=t=>new Date(t).toLocaleDateString(LOC,{day:"2-digit",month:"2-digit"});
   hisBox.replaceChildren(el("div",T("En yüksek: ","Highest: ")+num(hi)),svg,el("div",T("En düşük: ","Lowest: ")+num(lo)),
     el("small",date(pts[0].t)+" → "+date(pts[pts.length-1].t)+" · "+T("Son: ","Latest: ")+num(vals[vals.length-1])));
 }
@@ -440,8 +441,8 @@ function showGoals(){
   list.replaceChildren(...ks.map(c=>{
     const d=el("div"),p=el("progress"),g=goal[c],own=(me&&me.v&&me.v[c])||0,s=Math.max((total&&total[c])||0,own);
     d.style.margin="10px 0";p.max=g;p.value=Math.min(s,g);
-    d.append(el("div",show(c)+": "+num(s)+" / "+num(g)+" (%"+Math.floor(s*100/g)+")"),p,
-      el("small",T("Senin katkın: ","Your share: ")+num(own)+T(" — hedefin %"," — % of goal: ")+(Math.floor(own*1000/g)/10).toLocaleString("tr")));
+    d.append(el("div",show(c)+": "+num(s)+" / "+num(g)+" ("+pct(Math.floor(s*100/g))+")"),p,
+      el("small",T("Senin katkın: ","Your share: ")+num(own)+T(" — hedefin "," — of goal: ")+pct((Math.floor(own*1000/g)/10).toLocaleString(LOC))));
     return d}));
 }
 function publish(){

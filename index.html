@@ -176,6 +176,7 @@ mountKey: orange key with a green plus (mounts screen).
 greenPotion: test tube with green liquid.
 power: the player's total power, next to a crossed-swords icon under the player's own name. Ignore opponents and other players.
 skillCost: the ticket number written on the "Summon x5" button of the skills screen (not the ticket counter).
+mountCost and mountCount: on the mounts screen, the key number written on the "Summon" button and the x-multiplier on it (for example 46 and 1). Not the key counter.
 Reply with JSON only. Use these keys, and copy each number exactly as written (for example "42.4k"). Leave out any item whose icon and number are not clearly visible. Never guess.`;
 const parse=s=>{
   const m=String(s).trim().toLowerCase().replace(/\s/g,"").match(/^([\d.,]+)([kmb]?)$/);
@@ -221,6 +222,8 @@ pick.onchange=async()=>{
     read();
     const c=data.skillCost!=null?parse(data.skillCost):null;
     if(c>=50&&c<=200){mine.r={...mine.r,s:c};filled.push((en?"Summon cost: ":"Çağırma maliyeti: ")+c)}
+    const mcost=data.mountCost!=null?parse(data.mountCost):null;
+    if(mcost>0){mine.r={...mine.r,mc:mcost,mn:parse(String(data.mountCount||1).replace(/x/i,""))||1};filled.push((en?"Mount cost: ":"Binek maliyeti: ")+mcost)}
     document.dispatchEvent(new Event("qops-filled"));
     say(filled.length?(en?"Filled: ":"Dolduruldu: ")+filled.join(", ")+(en?". Check, then press Save.":". Kontrol et, sonra Kaydet'e bas."):(en?"No numbers found in these images.":"Resimlerde sayı bulunamadı."));
   }catch(e){err(e)}finally{go.disabled=false}
@@ -485,12 +488,12 @@ draw();setInterval(draw,30000);
 </script>
 <script>
 (()=>{
-const DEF={"çekiç":3,"beceri bileti":3.59,"birleştirilecek yumurta":1250,"binek birleştirme":600};
+const DEF={"çekiç":3,"beceri bileti":3.59,"binek anahtarı":13.04,"birleştirilecek yumurta":1250,"binek birleştirme":600};
 const box=el("details"),head=el("summary",T("🧮 Tahmini savaş puanı","🧮 Estimated war points")),edit=el("div"),fields=el("div"),list=el("div");
 box.style.cssText="background:#323f52;border-radius:8px;padding:12px;margin:12px 0";head.style.fontWeight="700";
 let saved={},lead=false,dirty=false;
 const key=c=>name(c).trim().toLocaleLowerCase("tr");
-const rate=(c,r)=>{const k=key(c);if(r&&k==="çekiç"&&r.h>0)return r.h;if(r&&k==="beceri bileti"&&r.s>0)return 125*5/r.s;if(r&&k==="binek anahtarı"&&r.mc>0&&r.mn>0)return 600*r.mn/r.mc;return saved[k]??DEF[k]??0};
+const rate=(c,r)=>{const k=key(c);if(r&&k==="çekiç"&&r.h>0)return r.h;if(r&&k==="beceri bileti"&&r.s>0)return 125*5/r.s;if(r&&k==="binek anahtarı"&&r.mc>0)return 600*(r.mn||1)*(1+(r.mx||0)/100)/r.mc;return saved[k]??DEF[k]??0};
 const points=(v,r)=>Math.round(cols.filter(c=>key(c)!=="güç puanı").reduce((s,c)=>s+(v[c]||0)*rate(c,r),0));
 edit.append(el("p",T("1 adet kaynak kaç puan eder? (0 = sayılmaz)","Points for 1 unit of each resource (0 = ignored)")),fields,
   btn(T("Puan değerlerini kaydet","Save point values"),()=>{
@@ -514,20 +517,22 @@ const cost=el("input"),age=el("select");cost.type="number";cost.min=50;cost.max=
 cost.style.cssText=age.style.cssText="width:100%;box-sizing:border-box";
 const l1=el("label",T("Beceri \"Çağır x5\" düğmesinde yazan bilet sayısı","Tickets shown on the skill \"Summon x5\" button")),l2=el("label",T("Ürettiğin ekipman başına puan","Points per item you forge"));
 l1.append(cost);l2.append(age);
-const mc=el("input"),mn=el("input");mc.type=mn.type="number";mc.min=mn.min=0;mc.style.cssText=mn.style.cssText=cost.style.cssText;
+const mc=el("input"),mn=el("input");mc.type=mn.type="number";mc.placeholder="46";mn.placeholder="1";const mx=el("input");mx.type="number";mx.min=0;mx.max=100;mx.placeholder="20";mx.style.cssText=cost.style.cssText;mc.min=mn.min=0;mc.style.cssText=mn.style.cssText=cost.style.cssText;
 const l3=el("label",T("Binek \"Çağır\" düğmesinde yazan anahtar sayısı","Keys shown on the mount \"Summon\" button")),l4=el("label",T("O düğme kaç binek çağırıyor? (x1, x5 …)","How many mounts does that button summon? (x1, x5 …)"));
 l3.append(mc);l4.append(mn);
-my.append(myHead,el("p",T("Kendi değerlerini gir; puanın bunlara göre hesaplanır. Bunları sen ve yöneticiler görür.","Enter your own values; your points are calculated from them. You and the admins can see them.")),l1,l3,l4,l2,el("small",T("Değiştirdikten sonra Kaydet'e bas.","Press Save after changing.")),el("div"),total);
+const l5=el("label",T("Ekstra binek çağırma şansı % (Toplam Bonuslar ekranında)","Extra mount summon chance % (Total Bonuses screen)"));l5.append(mx);
+const title=t=>{const h=el("h3",t);h.style.cssText="margin:14px 0 4px;border-bottom:1px solid #66758c";return h};
+my.append(myHead,el("p",T("Kendi değerlerini gir; puanın bunlara göre hesaplanır. Bunları sen ve yöneticiler görür.","Enter your own values; your points are calculated from them. You and the admins can see them.")), title(T("🎟️ Beceriler","🎟️ Skills")),l1,title(T("🐎 Binekler","🐎 Mounts")),l3,l4,l5,title(T("🔨 Ekipman","🔨 Equipment")),l2,el("small",T("Değiştirdikten sonra Kaydet'e bas.","Press Save after changing.")),el("div"),total);
 document.getElementById("save").before(my);
 const mineDraw=()=>total.textContent=T("Benim tahmini puanım: ","My estimated points: ")+num(points(mine.v,mine.r));
-const typed=()=>{mine.r={...mine.r,s:+cost.value>=50&&+cost.value<=200?+cost.value:0,h:+age.value||0,mc:Math.max(0,+mc.value||0),mn:Math.max(0,+mn.value||0)};mineDraw()};
-cost.oninput=mc.oninput=mn.oninput=typed;age.onchange=typed;
-const showMine=()=>{cost.value=mine.r&&mine.r.s||"";age.value=mine.r&&mine.r.h||"";mc.value=mine.r&&mine.r.mc||"";mn.value=mine.r&&mine.r.mn||"";mineDraw()};
+const typed=()=>{mine.r={...mine.r,s:+cost.value>=50&&+cost.value<=200?+cost.value:0,h:+age.value||0,mc:Math.max(0,+mc.value||0),mn:Math.max(0,+mn.value||0),mx:Math.min(100,Math.max(0,+mx.value||0))};mineDraw()};
+cost.oninput=mc.oninput=mn.oninput=mx.oninput=typed;age.onchange=typed;
+const showMine=()=>{cost.value=mine.r&&mine.r.s||"";age.value=mine.r&&mine.r.h||"";mc.value=mine.r&&mine.r.mc||"";mn.value=mine.r&&mine.r.mn||"";mx.value=mine.r&&mine.r.mx||"";mineDraw()};
 my.ontoggle=()=>{read();showMine()};
 document.getElementById("form").addEventListener("input",mineDraw);
 document.addEventListener("qops-filled",showMine);
 auth.onAuthStateChanged(async u=>{
-  saved={};lead=dirty=false;box.open=false;my.open=true;cost.value=age.value=mc.value=mn.value="";total.textContent="";box.hidden=edit.hidden=true;fields.replaceChildren();list.replaceChildren();
+  saved={};lead=dirty=false;box.open=false;my.open=true;cost.value=age.value=mc.value=mn.value=mx.value="";total.textContent="";box.hidden=edit.hidden=true;fields.replaceChildren();list.replaceChildren();
   if(!u)return;
   let staff=false;
   try{lead=(await db.doc("admins/"+u.uid).get()).exists;staff=lead||(await db.doc("roles/"+u.uid).get()).exists}catch(e){err(e)}

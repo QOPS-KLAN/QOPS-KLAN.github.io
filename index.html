@@ -513,6 +513,7 @@ function draw(){
     el("b",T("Klan toplamı: ","Clan total: ")+num(rows.reduce((s,x)=>s+x.p,0))));
 }
 box.ontoggle=draw;
+const today=el("div");today.style.cssText="margin:14px 0;border:1px solid #ff8a4c;border-radius:8px;padding:10px";
 const my=el("details"),myHead=el("summary",T("👤 Benim bölümüm (savaş bilgilerim)","👤 My section (war info)")),total=el("b");
 my.style.cssText=box.style.cssText+";border:2px solid #ff8a4c";myHead.style.fontWeight="700";
 const cost=el("input"),age=el("select");cost.type="number";cost.min=50;cost.max=200;cost.placeholder="174";
@@ -529,14 +530,30 @@ const ec=el("input"),ex=el("input"),er=el("select");ec.type=ex.type="number";ec.
 const e1=el("label",T("Yumurta \"Çağır x1\" düğmesinde yazan kabuk sayısı","Eggshells shown on the egg \"Summon x1\" button")),e2=el("label",T("Ekstra yumurta çağırma şansı %","Extra egg summon chance %")),e3=el("label",T("En çok çıkardığın yumurta türü","The egg rarity you hatch most"));
 e1.append(ec);e2.append(ex);e3.append(er);
 const title=t=>{const h=el("h3",t);h.style.cssText="margin:14px 0 4px;border-bottom:1px solid #66758c";return h};
-my.append(myHead,el("p",T("Kendi değerlerini gir; puanın bunlara göre hesaplanır. Bunları sen ve yöneticiler görür.","Enter your own values; your points are calculated from them. You and the admins can see them.")), title(T("🎟️ Beceriler","🎟️ Skills")),l1,title(T("🐎 Binekler","🐎 Mounts")),l3,l4,l5,title(T("🥚 Yumurtalar","🥚 Eggs")),e1,e2,e3,el("small",T("Değiştirdikten sonra Kaydet'e bas.","Press Save after changing.")),el("div"),total);
+my.append(myHead,el("p",T("Kendi değerlerini gir; puanın bunlara göre hesaplanır. Bunları sen ve yöneticiler görür.","Enter your own values; your points are calculated from them. You and the admins can see them.")), title(T("🎟️ Beceriler","🎟️ Skills")),l1,title(T("🐎 Binekler","🐎 Mounts")),l3,l4,l5,title(T("🥚 Yumurtalar","🥚 Eggs")),e1,e2,e3,el("small",T("Değiştirdikten sonra Kaydet'e bas.","Press Save after changing.")),today,total);
 document.getElementById("save").before(my);
-const mineDraw=()=>total.textContent=T("Benim tahmini puanım: ","My estimated points: ")+num(points(mine.v,mine.r));
+const H="çekiç",Z="zindan anahtarı",S1="beceri bileti",S2="birleştirilecek beceri",M1="binek anahtarı",M2="binek birleştirme",E1="yumurta kabuğu",E2="birleştirilecek yumurta",P="yeşil tüp";
+const WAR={1:[H,Z,S1,S2],2:[M1,M2,P],3:[H,S1,S2,E1,E2],4:[Z,M1,M2],5:[H,P,E1,E2],6:[]};
+const onDay=d=>cols.filter(c=>WAR[d].includes(key(c))).map(c=>({c,have:(mine.v||{})[c]||0,r:rate(c,mine.r)}));
+const sum=d=>Math.round(onDay(d).reduce((s,x)=>s+x.have*x.r,0));
+function mineDraw(){
+  total.textContent=T("Tüm kaynaklarımın toplam puanı: ","Total points of all my resources: ")+num(points(mine.v||{},mine.r));
+  const u=new Date().getUTCDay(),war=u!==1,d=u===0?6:war?u-1:1;
+  const head=el("b",!war?T("⚔️ Savaş arası — 1. günde toplayacağım puan: ","⚔️ War break — my points on day 1: ")+num(sum(1))
+    :d===6?T("⚔️ Gün 6 (dövüş): kaynaklardan puan hesaplanmaz.","⚔️ Day 6 (fight): no points from resources.")
+    :T("⚔️ Bugün (gün "+d+") toplayabileceğim puan: ","⚔️ Points I can collect today (day "+d+"): ")+num(sum(d)));
+  const lines=d===6?[]:onDay(d).filter(x=>x.have>0).map(x=>el("div",show(x.c)+": "+num(x.have)+" → "+(x.r>0?num(Math.round(x.have*x.r)):T("hesaplanamıyor","not calculated"))));
+  if(d<6&&!lines.length)lines.push(el("div",T("Bugün puan veren kaynaklarından girdiğin yok.","You have not entered any resource that scores today.")));
+  const week=el("small",T("Günlere göre: ","By day: ")+[1,2,3,4,5].map(i=>i+T(". gün ",": ")+num(sum(i))).join(" · ")+T(" (aynı kaynak birden fazla günde sayılır, toplama)"," (the same resource appears on several days; do not add them up)"));
+  week.style.display="block";week.style.marginTop="8px";
+  today.replaceChildren(head,...lines,week);
+}
+setInterval(()=>{if(auth.currentUser)mineDraw()},60000);
 const typed=()=>{mine.r={...mine.r,s:+cost.value>=50&&+cost.value<=200?+cost.value:0,h:+age.value||0,mc:Math.max(0,+mc.value||0),mn:Math.max(0,+mn.value||0),mx:Math.min(100,Math.max(0,+mx.value||0)),ec:Math.max(0,+ec.value||0),ex:Math.min(100,Math.max(0,+ex.value||0)),er:+er.value||0};mineDraw()};
 cost.oninput=mc.oninput=mn.oninput=mx.oninput=ec.oninput=ex.oninput=typed;er.onchange=typed;age.onchange=typed;
 const showMine=()=>{cost.value=mine.r&&mine.r.s||"";age.value=mine.r&&mine.r.h||"";mc.value=mine.r&&mine.r.mc||"";mn.value=mine.r&&mine.r.mn||"";mx.value=mine.r&&mine.r.mx||"";ec.value=mine.r&&mine.r.ec||"";ex.value=mine.r&&mine.r.ex||"";er.value=mine.r&&mine.r.er||"";mineDraw()};
 my.ontoggle=()=>{read();showMine()};
-document.getElementById("form").addEventListener("input",mineDraw);
+document.getElementById("form").addEventListener("input",()=>{read();mineDraw()});
 document.addEventListener("qops-filled",showMine);
 auth.onAuthStateChanged(async u=>{
   saved={};lead=dirty=false;box.open=false;my.open=true;cost.value=age.value=mc.value=mn.value=mx.value=ec.value=ex.value=er.value="";total.textContent="";box.hidden=edit.hidden=true;fields.replaceChildren();list.replaceChildren();

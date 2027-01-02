@@ -315,4 +315,20 @@ auth.onAuthStateChanged(async u=>{
 });
 })();
 </script>
+<script>
+(()=>{
+const d=document.createElement("details"),h=el("summary",T("❓ Nasıl kullanılır","❓ How to use")),o=document.createElement("ol");
+d.style.cssText="background:#323f52;border-radius:8px;padding:12px;margin:12px 0";h.style.fontWeight="700";
+o.append(...[
+T("İlk kez geliyorsan e-posta ve şifre (en az 6 karakter) yazıp \"Hesap oluştur\"a bas. Sonraki girişlerde \"Giriş yap\"ı kullan.","First time: type your email and a password (min. 6 characters), then tap \"Create account\". Next time use \"Sign in\"."),
+T("\"Oyundaki adın\" kutusuna oyundaki adını yaz.","Type your in-game name in \"Your game name\"."),
+T("Sayıları elle yaz ya da \"📷 Ekran görüntüsünden doldur\"a basıp oyundan aldığın resimleri seç.","Type your numbers, or tap \"📷 Fill from screenshot\" and pick screenshots from the game."),
+T("Resimden gelen sayıları kontrol et. Boş kalan kutuları elle doldur.","Check the numbers read from the images. Fill empty boxes by hand."),
+T("\"Kaydet\"e bas. Üyeler günde 2 kez kaydedebilir. Her hafta en az bir kez gir.","Tap \"Save\". Members can save twice a day. Please enter at least once a week."),
+T("Uygulama gibi kullanmak için: Android'de Chrome ⋮ → \"Ana ekrana ekle\". iPhone'da Safari → Paylaş → \"Ana Ekrana Ekle\".","To use it like an app: Android Chrome ⋮ → \"Add to Home screen\". iPhone Safari → Share → \"Add to Home Screen\"."),
+T("Şifreni unuttuysan e-postanı yazıp \"Şifremi unuttum\"a bas.","Forgot your password? Type your email and tap \"Forgot password\".")
+].map(t=>el("li",t)));
+d.append(h,o);document.getElementById("login").before(d);
+})();
+</script>
 </body></html>

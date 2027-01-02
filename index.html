@@ -105,11 +105,11 @@ $("save").onclick=async()=>{
     const o=(await ref.get({source:"server"})).data();
     let n=0;
     if(!leader){n=o&&o.at&&day(o.at.toMillis())===day(Date.now())?(o.n||0)+1:1;
-      if(n>2)return say(T("Bugünkü 2 giriş hakkını kullandın.","You have used both entries for today."))}
+      }
     const w=week(Date.now()),b=o&&o.bw===w&&o.b?o.b:{...(o?o.v:mine.v)};
     const h=[...(o&&Array.isArray(o.h)?o.h:[]),{t:Date.now(),v:{...mine.v}}].slice(-30);
     await ref.set({name:mine.name,v:{...mine.v},p:o?o.v:{},at:firebase.firestore.FieldValue.serverTimestamp(),n,bw:w,b,h,r:mine.r||{}});
-    say(T("Kaydedildi.","Saved.")+(leader?"":" "+n+"/2"));
+    say(T("Kaydedildi.","Saved."));
   }catch(e){err(e)}
 };
 const creds=()=>[$("mail").value.trim(),$("pass").value];
@@ -328,7 +328,7 @@ T("İlk kez geliyorsan e-posta ve şifre (en az 6 karakter) yazıp \"Hesap oluş
 T("\"Oyundaki adın\" kutusuna oyundaki adını yaz.","Type your in-game name in \"Your game name\"."),
 T("Sayıları elle yaz ya da \"📷 Ekran görüntüsünden doldur\"a basıp oyundan aldığın resimleri seç.","Type your numbers, or tap \"📷 Fill from screenshot\" and pick screenshots from the game."),
 T("Resimden gelen sayıları kontrol et. Boş kalan kutuları elle doldur.","Check the numbers read from the images. Fill empty boxes by hand."),
-T("\"Kaydet\"e bas. Üyeler günde 2 kez kaydedebilir. Her hafta en az bir kez gir.","Tap \"Save\". Members can save twice a day. Please enter at least once a week."),
+T("\"Kaydet\"e bas. Her hafta en az bir kez gir.","Tap \"Save\". Please enter at least once a week."),
 T("Uygulama gibi kullanmak için: Android'de Chrome ⋮ → \"Ana ekrana ekle\". iPhone'da Safari → Paylaş → \"Ana Ekrana Ekle\".","To use it like an app: Android Chrome ⋮ → \"Add to Home screen\". iPhone Safari → Share → \"Add to Home Screen\"."),
 T("Şifreni unuttuysan e-postanı yazıp \"Şifremi unuttum\"a bas.","Forgot your password? Type your email and tap \"Forgot password\".")
 ].map(t=>el("li",t)));
@@ -423,9 +423,8 @@ document.getElementById("app").querySelector("h2").before(status,box);
 let me=null,lead=false,goal={},total=null,ready=false;
 function showStatus(){
   const t=me&&me.at?me.at.toMillis():0,now=Date.now();
-  const done=t&&week(t)===week(now),used=t&&day(t)===day(now)?me.n||0:0;
+  const done=t&&week(t)===week(now);
   status.replaceChildren(el("div",done?T("✅ Bu hafta giriş yaptın","✅ You have entered this week"):T("⏰ Bu hafta henüz giriş yapmadın","⏰ You have not entered this week yet")));
-  if(!lead)status.append(el("div",T("Bugün kalan giriş hakkın: ","Entries left today: ")+Math.max(0,2-used)));
 }
 setInterval(showStatus,60000);
 function showGoals(){

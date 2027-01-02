@@ -183,6 +183,8 @@ forgeLevel: the number on the player's own forge button next to the anvil (Turki
 skillCost: the ticket number written on the "Summon x5" button of the skills screen (not the ticket counter).
 mountCost and mountCount: on the mounts screen, the key number written on the "Summon" button and the x-multiplier on it (for example 46 and 1). Not the key counter.
 eggCost: the eggshell number written on the "Summon x1" button of the pets screen (not the eggshell counter). Omit it if the button shows another multiplier.
+mountBonus: on the "Total Bonuses" list (Turkish "Toplam Bonuslar"), the percent on the line "Extra mount summon chance" (Turkish "Ekstra binek çağırma şansı"). Not the mount summon cost line.
+eggBonus: on the same kind of list, the percent on the line "Extra egg summon chance" (Turkish "Ekstra yumurta çağırma şansı"). Not a hatching timer line.
 Reply with JSON only. Use these keys, and copy each number exactly as written (for example "42.4k"). Leave out any item whose icon and number are not clearly visible. Never guess.`;
 const parse=s=>{
   const m=String(s).trim().toLowerCase().replace(/\s/g,"").match(/^([\d.,]+)([kmb]?)$/);
@@ -211,7 +213,7 @@ hint.style.display="block";
 document.getElementById("form").before(go,hint,pick);
 go.onclick=()=>pick.click();
 pick.onchange=async()=>{
-  const files=[...pick.files].slice(0,6),user=auth.currentUser;pick.value="";
+  const files=[...pick.files].slice(0,10),user=auth.currentUser;pick.value="";
   if(!files.length||!user)return;
   go.disabled=true;say(en?"Reading the images…":"Resimler okunuyor…");
   try{
@@ -236,6 +238,10 @@ pick.onchange=async()=>{
     if(mcost>0){mine.r={...mine.r,mc:mcost,mn:parse(String(data.mountCount||1).replace(/x/i,""))||1};filled.push((en?"Mount cost: ":"Binek maliyeti: ")+mcost)}
     const ecost=data.eggCost!=null?parse(data.eggCost):null;
     if(ecost>0){mine.r={...mine.r,ec:ecost};filled.push((en?"Egg cost: ":"Yumurta maliyeti: ")+ecost)}
+    for(const [id,key,label] of [["mountBonus","mx",en?"Extra mount chance: ":"Ekstra binek şansı: "],["eggBonus","ex",en?"Extra egg chance: ":"Ekstra yumurta şansı: "]]){
+      const p=data[id]!=null?parseFloat(String(data[id]).replace(/[%+\s]/g,"").replace(",",".")):NaN;
+      if(p>0&&p<=100){mine.r={...mine.r,[key]:p};filled.push(label+"%"+p)}
+    }
     document.dispatchEvent(new Event("qops-filled"));
     say(filled.length?(en?"Filled: ":"Dolduruldu: ")+filled.join(", ")+(en?". Check, then press Save.":". Kontrol et, sonra Kaydet'e bas."):(en?"No numbers found in these images.":"Resimlerde sayı bulunamadı."));
   }catch(e){err(e)}finally{go.disabled=false}

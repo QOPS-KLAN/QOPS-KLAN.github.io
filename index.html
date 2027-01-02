@@ -496,7 +496,7 @@ const box=el("details"),head=el("summary",T("🧮 Tahmini savaş puanı","🧮 E
 box.style.cssText="background:#323f52;border-radius:8px;padding:12px;margin:12px 0";head.style.fontWeight="700";
 let saved={},lead=false,dirty=false;
 const key=c=>name(c).trim().toLocaleLowerCase("tr");
-const rate=(c,r)=>{const k=key(c);if(r&&k==="çekiç"&&r.h>0)return r.h;if(r&&k==="beceri bileti"&&r.s>0)return 125*5/r.s;if(r&&k==="binek anahtarı"&&r.mc>0)return 600*(r.mn||1)*(1+(r.mx||0)/100)/r.mc;if(r&&k==="yumurta kabuğu"&&r.er>0)return r.er*(1+(r.ex||0)/100)/(r.ec||100);return saved[k]??DEF[k]??0};
+const rate=(c,r)=>{const k=key(c);if(r&&k==="beceri bileti"&&r.s>0)return 125*5/r.s;if(r&&k==="binek anahtarı"&&r.mc>0)return 600*(r.mn||1)*(1+(r.mx||0)/100)/r.mc;if(r&&k==="yumurta kabuğu"&&r.er>0)return r.er*(1+(r.ex||0)/100)/(r.ec||100);return saved[k]??DEF[k]??0};
 const points=(v,r)=>Math.round(cols.filter(c=>key(c)!=="güç puanı").reduce((s,c)=>s+(v[c]||0)*rate(c,r),0));
 edit.append(el("p",T("1 adet kaynak kaç puan eder? (0 = sayılmaz)","Points for 1 unit of each resource (0 = ignored)")),fields,
   btn(T("Puan değerlerini kaydet","Save point values"),()=>{
@@ -529,7 +529,7 @@ const ec=el("input"),ex=el("input"),er=el("select");ec.type=ex.type="number";ec.
 const e1=el("label",T("Yumurta \"Çağır x1\" düğmesinde yazan kabuk sayısı","Eggshells shown on the egg \"Summon x1\" button")),e2=el("label",T("Ekstra yumurta çağırma şansı %","Extra egg summon chance %")),e3=el("label",T("En çok çıkardığın yumurta türü","The egg rarity you hatch most"));
 e1.append(ec);e2.append(ex);e3.append(er);
 const title=t=>{const h=el("h3",t);h.style.cssText="margin:14px 0 4px;border-bottom:1px solid #66758c";return h};
-my.append(myHead,el("p",T("Kendi değerlerini gir; puanın bunlara göre hesaplanır. Bunları sen ve yöneticiler görür.","Enter your own values; your points are calculated from them. You and the admins can see them.")), title(T("🎟️ Beceriler","🎟️ Skills")),l1,title(T("🐎 Binekler","🐎 Mounts")),l3,l4,l5,title(T("🥚 Yumurtalar","🥚 Eggs")),e1,e2,e3,title(T("🔨 Ekipman","🔨 Equipment")),l2,el("small",T("Değiştirdikten sonra Kaydet'e bas.","Press Save after changing.")),el("div"),total);
+my.append(myHead,el("p",T("Kendi değerlerini gir; puanın bunlara göre hesaplanır. Bunları sen ve yöneticiler görür.","Enter your own values; your points are calculated from them. You and the admins can see them.")), title(T("🎟️ Beceriler","🎟️ Skills")),l1,title(T("🐎 Binekler","🐎 Mounts")),l3,l4,l5,title(T("🥚 Yumurtalar","🥚 Eggs")),e1,e2,e3,el("small",T("Değiştirdikten sonra Kaydet'e bas.","Press Save after changing.")),el("div"),total);
 document.getElementById("save").before(my);
 const mineDraw=()=>total.textContent=T("Benim tahmini puanım: ","My estimated points: ")+num(points(mine.v,mine.r));
 const typed=()=>{mine.r={...mine.r,s:+cost.value>=50&&+cost.value<=200?+cost.value:0,h:+age.value||0,mc:Math.max(0,+mc.value||0),mn:Math.max(0,+mn.value||0),mx:Math.min(100,Math.max(0,+mx.value||0)),ec:Math.max(0,+ec.value||0),ex:Math.min(100,Math.max(0,+ex.value||0)),er:+er.value||0};mineDraw()};

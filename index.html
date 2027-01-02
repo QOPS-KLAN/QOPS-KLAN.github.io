@@ -226,7 +226,8 @@ pick.onchange=async()=>{
   go.disabled=true;say(en?"Reading the images…":"Resimler okunuyor…");
   try{
     const model=await load(),images=await Promise.all(files.map(shrink));
-    const res=await model.generateContent([PROMPT,...images]);
+    const ask=()=>model.generateContent([PROMPT,...images]);
+    const res=await ask().catch(async e=>{const h=e.customErrorData&&e.customErrorData.status;if(h!==500&&h!==503)throw e;await new Promise(r=>setTimeout(r,3000));return ask()});
     const data=JSON.parse(res.response.text()),filled=[];
     if(auth.currentUser!==user)return;
     for(const input of document.querySelectorAll("#form input[data-k]")){
@@ -256,7 +257,15 @@ pick.onchange=async()=>{
     }
     document.dispatchEvent(new Event("qops-filled"));
     say(filled.length?(en?"Filled: ":"Dolduruldu: ")+filled.join(", ")+(en?". Check, then press Save.":". Kontrol et, sonra Kaydet'e bas."):(en?"No numbers found in these images.":"Resimlerde sayı bulunamadı."));
-  }catch(e){err(e)}finally{go.disabled=false}
+  }catch(e){
+    if(!String(e.code||"").includes("fetch-error")){err(e);return}
+    const h=(e.customErrorData&&e.customErrorData.status)||0;
+    const why=h===429?(en?"Too many requests right now. Wait a minute and try again.":"Şu an çok istek var. 1 dakika bekleyip tekrar dene.")
+      :h===401||h===403?(en?"The security check failed. Open the site in Chrome and try again.":"Güvenlik kontrolü geçilemedi. Siteyi Chrome'da açıp tekrar dene.")
+      :h>=500?(en?"The reading service is busy. Try again shortly.":"Okuma servisi meşgul. Biraz sonra tekrar dene.")
+      :(en?"Could not reach the reading service. Check your internet and try fewer images.":"Okuma servisine ulaşılamadı. İnterneti kontrol et, daha az resimle dene.");
+    say(why+(en?" You can also type the numbers yourself.":" Sayıları elle de yazabilirsin.")+(h?" ("+h+")":""));
+  }finally{go.disabled=false}
 };
 })();
 </script>

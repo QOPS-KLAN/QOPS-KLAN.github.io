@@ -574,4 +574,12 @@ auth.onAuthStateChanged(async u=>{
 });
 })();
 </script>
+<script>
+(()=>{
+// Kaynaklarım en üstte: duyuru dışındaki üstteki kutuları yönetici bölümünün önüne taşı
+const app=document.getElementById("app"),h2=app.querySelector("h2"),admin=document.getElementById("admin");
+const above=[];for(const c of app.children){if(c===h2)break;above.push(c)}
+for(const c of above){if(c.id!=="note")admin.parentNode===app?app.insertBefore(c,admin):app.append(c)}
+})();
+</script>
 </body></html>

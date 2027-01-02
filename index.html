@@ -605,6 +605,10 @@ sv.onclick=()=>{mineSave=true;sv.textContent=document.getElementById("save").tex
 new MutationObserver(()=>{if(mineSave)note.textContent=msg.textContent}).observe(msg,{childList:true,characterData:true,subtree:true});
 auth.onAuthStateChanged(()=>{mineSave=false;note.textContent="";sv.textContent=T("Kaydet","Save")});
 mySec.append(sv,note);
+// Ekran görüntüsünden doldur: Nasıl kullanılır'ın altında
+const ocr=[];for(let c=sum.nextElementSibling;c&&c.id!=="form";c=c.nextElementSibling)ocr.push(c);
+pair.before(...ocr);
+document.addEventListener("qops-filled",()=>{wrap.open=true});
 })();
 </script>
 <style>

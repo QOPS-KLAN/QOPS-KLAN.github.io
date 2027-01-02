@@ -662,6 +662,43 @@ pair.before(...ocr);
 document.addEventListener("qops-filled",()=>{wrap.open=true});
 })();
 </script>
+<script>
+(()=>{
+const box=el("details"),head=el("summary",T("💬 Klan sohbeti","💬 Clan chat")),list=el("div"),info=el("small",""),input=el("input"),send=el("button",T("Gönder","Send"));
+box.id="chat";box.style.cssText="background:#323f52;border-radius:8px;padding:12px;margin:12px 0";head.style.fontWeight="700";
+list.style.cssText="max-height:320px;overflow-y:auto;margin:8px 0;overflow-wrap:anywhere";
+input.maxLength=300;input.placeholder=T("Mesaj yaz","Write a message");input.style.cssText="width:100%;box-sizing:border-box;margin:0 0 6px";send.type="button";info.style.display="block";
+box.append(head,list,input,send,info);document.getElementById("pair").after(box);
+let stop=null;
+const off=()=>{if(stop)stop();stop=null;list.replaceChildren();info.textContent=""};
+const closed=e=>{info.textContent=e.code==="permission-denied"?T("Sohbet henüz açılmadı (yöneticinin kuralı eklemesi gerekiyor).","Chat is not enabled yet (the leader has to add the rule)."):T("Sohbet yüklenemedi.","Could not load the chat.")};
+box.ontoggle=()=>{
+  off();const u=auth.currentUser;if(!box.open||!u)return;
+  stop=db.collection("chat").orderBy("at","desc").limit(50).onSnapshot(q=>{
+    const docs=q.docs.slice().reverse();
+    list.replaceChildren(...(docs.length?docs.map(d=>{
+      const m=d.data(),row=el("div"),who=el("b",m.name+" "),time=el("small",m.at?m.at.toDate().toLocaleString(LOC,{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}):"…");
+      row.style.cssText="border-top:1px solid #66758c;padding:6px 0";row.append(who,time,el("div",m.text));
+      if(leader||m.uid===u.uid){const x=el("button",T("Sil","Delete"));x.type="button";x.style.cssText="font-size:12px;padding:2px 8px";
+        x.onclick=()=>{if(confirm(T("Mesaj silinsin mi?","Delete this message?")))db.doc("chat/"+d.id).delete().catch(closed)};row.append(x)}
+      return row}):[el("div",T("Henüz mesaj yok.","No messages yet."))]));
+    list.scrollTop=list.scrollHeight;
+  },closed);
+};
+send.onclick=async()=>{
+  const u=auth.currentUser,text=input.value.trim().slice(0,300);if(!u||!text)return;
+  send.disabled=true;info.textContent="";
+  try{
+    const me=await db.doc("members/"+u.uid).get(),name=me.exists&&me.data().name;
+    if(!name){info.textContent=T("Önce Kaynaklarım'da adını yazıp Kaydet'e bas.","First enter your name in My resources and press Save.");return}
+    await db.collection("chat").add({uid:u.uid,name,text,at:firebase.firestore.FieldValue.serverTimestamp()});
+    input.value="";
+  }catch(e){closed(e)}finally{send.disabled=false}
+};
+input.onkeydown=e=>{if(e.key==="Enter")send.onclick()};
+auth.onAuthStateChanged(()=>{box.open=false;input.value="";off()});
+})();
+</script>
 <style>
 #form{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;margin:8px 0}
 #form label{display:flex;flex-direction:column;justify-content:flex-end;margin:0;min-width:0;font-size:14px}

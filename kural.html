@@ -19,6 +19,11 @@ service cloud.firestore {
    allow create, update: if signedIn() &amp;&amp; request.auth.uid == uid &amp;&amp; request.resource.data.name is string &amp;&amp; request.resource.data.name.size() &lt;= 30 &amp;&amp; request.resource.data.yes is bool;
    allow delete: if isAdmin() || (signedIn() &amp;&amp; request.auth.uid == uid);
   }
+  match /chat/{id} {
+   allow read: if signedIn();
+   allow create: if signedIn() &amp;&amp; request.resource.data.uid == request.auth.uid &amp;&amp; request.resource.data.name == get(/databases/$(database)/documents/members/$(request.auth.uid)).data.name &amp;&amp; request.resource.data.text is string &amp;&amp; request.resource.data.text.size() &lt;= 300 &amp;&amp; request.resource.data.at == request.time;
+   allow delete: if isAdmin() || (signedIn() &amp;&amp; resource.data.uid == request.auth.uid);
+  }
   match /notes/{uid} { allow read, write: if isAdmin() || isHelper(); }
   match /config/{doc} { allow read: if signedIn(); allow write: if isAdmin(); }
   match /config/rules { allow write: if isHelper(); }

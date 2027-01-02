@@ -711,6 +711,36 @@ input.onkeydown=e=>{if(e.key==="Enter")send.onclick()};
 auth.onAuthStateChanged(()=>{box.open=false;input.value="";off()});
 })();
 </script>
+<script>
+(()=>{
+const box=el("details"),head=el("summary"),list=el("div");
+box.style.cssText="margin:12px 0";head.style.fontWeight="700";box.append(head,list);box.hidden=true;
+document.getElementById("admin").append(box);
+let stops=[],asks=[],ids=null;
+const draw=()=>{
+  if(!ids)return;
+  const rows=asks.filter(a=>a.new&&!ids.has(a.id)).sort((a,b)=>(b.at?b.at.toMillis():0)-(a.at?a.at.toMillis():0));
+  head.textContent=T("🕓 Kayıt oldu, bilgi girmedi (","🕓 Signed up, nothing entered (")+rows.length+")";
+  list.replaceChildren(...(rows.length?rows.map(a=>el("div",(a.mail||a.name)+(a.at?" · "+a.at.toDate().toLocaleString(LOC,{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}):""))):[el("div",T("Kimse yok.","Nobody."))]));
+};
+auth.onAuthStateChanged(async u=>{
+  stops.forEach(s=>s());stops=[];asks=[];ids=null;box.hidden=true;list.replaceChildren();
+  if(!u)return;
+  try{
+    const lead=(await db.doc("admins/"+u.uid).get()).exists;
+    if(auth.currentUser!==u)return;
+    if(lead){
+      box.hidden=false;
+      stops.push(db.collection("members").onSnapshot(q=>{ids=new Set(q.docs.map(x=>x.id));draw()},err));
+      stops.push(db.collection("attend").onSnapshot(q=>{asks=q.docs.map(x=>({id:x.id,...x.data()}));draw()},err));
+    }else if(u.email&&!(await db.doc("members/"+u.uid).get()).exists){
+      const ref=db.doc("attend/"+u.uid),old=await ref.get();
+      if(!old.exists)await ref.set({name:u.email.slice(0,30),mail:u.email,yes:false,new:true,at:firebase.firestore.FieldValue.serverTimestamp()});
+    }
+  }catch(e){}
+});
+})();
+</script>
 <style>
 #form{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;margin:8px 0}
 #form label{display:flex;flex-direction:column;justify-content:flex-end;margin:0;min-width:0;font-size:14px}

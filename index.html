@@ -517,7 +517,7 @@ box.style.cssText="background:#323f52;border-radius:8px;padding:12px;margin:12px
 let saved={},lead=false,dirty=false;
 const key=c=>name(c).trim().toLocaleLowerCase("tr");
 const rate=(c,r)=>{const k=key(c);if(r&&k==="beceri bileti"&&r.s>0)return 225*5/r.s;if(r&&k==="binek anahtarı"&&r.mc>0)return 600*(r.mn||1)*(1+(r.mx||0)/100)/r.mc;if(r&&k==="yumurta kabuğu"&&r.er>0)return r.er*(1+(r.ex||0)/100)/(r.ec||100);return saved[k]??DEF[k]??0};
-const points=(v,r)=>Math.round(cols.filter(c=>key(c)!=="güç puanı").reduce((s,c)=>s+(v[c]||0)*rate(c,r),0));
+const points=(v,r)=>Math.round(cols.filter(c=>key(c)!=="güç puanı").reduce((s,c)=>s+(v[c]||0)*(key(c)==="çekiç"&&rate(c,r)>0?Math.max(4,rate(c,r)):rate(c,r)),0));
 edit.append(el("p",T("1 adet kaynak kaç puan eder? (0 = sayılmaz)","Points for 1 unit of each resource (0 = ignored)")),fields,
   btn(T("Puan değerlerini kaydet","Save point values"),()=>{
     const r={...saved};fields.querySelectorAll("input").forEach(i=>r[i.dataset.k]=Math.max(0,+i.value||0));
@@ -535,7 +535,7 @@ function draw(){
   list.replaceChildren(title(d===6?T("⚔️ Bugün dövüş günü: kaynak puanı yok","⚔️ Fight day today: no resource points"):(u===1?T("⚔️ 1. gün (yarın) toplanabilecek puan","⚔️ Points available on day 1 (tomorrow)"):T("⚔️ Bugün (gün "+d+") toplanabilecek puan","⚔️ Points available today (day "+d+")"))),
     ...todays.map((x,i)=>el("div",(i+1)+". "+x.n+" — "+num(x.p))),
     ...(d===6?[]:[el("b",T("Klan toplamı: ","Clan total: ")+num(todays.reduce((s,x)=>s+x.p,0)))]),
-    title(T("📦 Tüm kaynaklarla","📦 With all resources")),el("p",T("Kaba tahmin: girilen kaynakların tamamı kullanılırsa.","Rough estimate: if all entered resources are used.")),
+    title(T("📅 Bu haftanın toplam puanı","📅 Total points this week")),el("p",T("Kaba tahmin: girilen kaynakların tamamı kullanılırsa.","Rough estimate: if all entered resources are used.")),
     ...rows.map((x,i)=>el("div",(i+1)+". "+x.n+" — "+num(x.p))),
     el("b",T("Klan toplamı: ","Clan total: ")+num(rows.reduce((s,x)=>s+x.p,0))));
 }
@@ -561,13 +561,17 @@ const f1=el("label",T("Demirhane seviyen","Your forge level"));f1.append(fl);
 const title=t=>{const h=el("h3",t);h.style.cssText="margin:14px 0 4px;border-bottom:1px solid #66758c";return h};
 my.append(myHead,el("p",T("Kendi değerlerini gir; puanın bunlara göre hesaplanır. Bunları sen ve yöneticiler görür.","Enter your own values; your points are calculated from them. You and the admins can see them.")), title(T("🔨 Demirhane","🔨 Forge")),f1,title(T("🎟️ Beceriler","🎟️ Skills")),l1,title(T("🐎 Binekler","🐎 Mounts")),l3,l4,l5,title(T("🥚 Yumurtalar","🥚 Eggs")),e1,e2,e3,el("small",T("Değiştirdikten sonra Kaydet'e bas.","Press Save after changing.")),today,total);
 document.getElementById("save").before(my);
+const wkBox=el("div"),wkSum=el("b"),wkNote=el("small",T("Her kaynak bir kez, en çok puan verdiği günde sayılır. Tahmindir.","Each resource is counted once, on its highest-scoring day. An estimate."));
+wkBox.style.cssText="margin:10px 0;border:1px solid #ff8a4c;border-radius:8px;padding:10px";wkNote.style.display="block";wkBox.append(wkSum,wkNote);
+document.getElementById("form").after(wkBox);
 const G="altın",D="elmas",H="çekiç",Z="zindan anahtarı",S1="beceri bileti",S2="birleştirilecek beceri",M1="binek anahtarı",M2="binek birleştirme",E1="yumurta kabuğu",E2="birleştirilecek yumurta",P="yeşil tüp";
 const WAR={1:[H,Z,S1,S2],2:[G,D,M1,M2,P],3:[H,S1,S2,E1,E2],4:[G,D,Z,M1,M2],5:[H,P,E1,E2],6:[]};
 const dayRate=(c,r,d)=>d===1&&key(c)===H&&rate(c,r)>0?4:rate(c,r);
 const onDay=d=>cols.filter(c=>WAR[d].includes(key(c))).map(c=>({c,have:(mine.v||{})[c]||0,r:dayRate(c,mine.r,d)}));
 const sum=d=>Math.round(onDay(d).reduce((s,x)=>s+x.have*x.r,0));
 function mineDraw(){
-  total.textContent=T("Tüm kaynaklarımın toplam puanı: ","Total points of all my resources: ")+num(points(mine.v||{},mine.r));
+  total.textContent=T("📅 Bu hafta toplam yapabileceğim puan: ","📅 My possible total this week: ")+num(points(mine.v||{},mine.r));
+  wkSum.textContent=total.textContent;
   const u=new Date().getUTCDay(),war=u!==1,d=u===0?6:war?u-1:1;
   const head=el("b",!war?T("⚔️ Savaş arası — 1. günde toplayacağım puan: ","⚔️ War break — my points on day 1: ")+num(sum(1))
     :d===6?T("⚔️ Gün 6 (dövüş): kaynaklardan puan hesaplanmaz.","⚔️ Day 6 (fight): no points from resources.")
@@ -593,7 +597,7 @@ auth.onAuthStateChanged(async u=>{
   if(auth.currentUser!==u)return;
   const watch=(ref,fn)=>stops.push(ref.onSnapshot(fn,err));
   watch(db.doc("members/"+u.uid),()=>setTimeout(()=>{if(!my.contains(document.activeElement))showMine()},300));
-  watch(db.doc("config/rates"),s=>{saved=s.exists&&s.data().r||{};draw();if(my.open)mineDraw()});
+  watch(db.doc("config/rates"),s=>{saved=s.exists&&s.data().r||{};draw();mineDraw()});
   if(!staff)return;
   box.hidden=false;edit.hidden=!lead;
   watch(db.collection("members"),()=>setTimeout(draw));

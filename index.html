@@ -406,4 +406,53 @@ auth.onAuthStateChanged(async u=>{
 });
 })();
 </script>
+<script>
+(()=>{
+const eye=btn(T("👁 Şifreyi göster","👁 Show password"),()=>{
+  const p=document.getElementById("pass"),on=p.type==="password";p.type=on?"text":"password";
+  eye.textContent=on?T("🙈 Şifreyi gizle","🙈 Hide password"):T("👁 Şifreyi göster","👁 Show password")});
+eye.type="button";document.getElementById("pass").closest("label").after(eye);
+const css="background:#323f52;border-radius:8px;padding:12px;margin:12px 0";
+const status=el("div"),box=el("details"),head=el("summary",T("🎯 Klan hedefleri ve katkım","🎯 Clan goals and my share")),list=el("div");
+status.style.cssText=box.style.cssText=css;head.style.fontWeight="700";box.append(head,list);
+document.getElementById("app").querySelector("h2").before(status,box);
+let me=null,lead=false,goal={},total=null,ready=false;
+function showStatus(){
+  const t=me&&me.at?me.at.toMillis():0,now=Date.now();
+  const done=t&&week(t)===week(now),used=t&&day(t)===day(now)?me.n||0:0;
+  status.replaceChildren(el("div",done?T("✅ Bu hafta giriş yaptın","✅ You have entered this week"):T("⏰ Bu hafta henüz giriş yapmadın","⏰ You have not entered this week yet")));
+  if(!lead)status.append(el("div",T("Bugün kalan giriş hakkın: ","Entries left today: ")+Math.max(0,2-used)));
+}
+setInterval(showStatus,60000);
+function showGoals(){
+  const ks=cols.filter(c=>goal[c]>0);box.hidden=!ks.length;
+  list.replaceChildren(...ks.map(c=>{
+    const d=el("div"),p=el("progress"),g=goal[c],own=(me&&me.v&&me.v[c])||0,s=Math.max((total&&total[c])||0,own);
+    d.style.margin="10px 0";p.max=g;p.value=Math.min(s,g);
+    d.append(el("div",show(c)+": "+num(s)+" / "+num(g)+" (%"+Math.floor(s*100/g)+")"),p,
+      el("small",T("Senin katkın: ","Your share: ")+num(own)+T(" — hedefin %"," — % of goal: ")+(Math.floor(own*1000/g)/10).toLocaleString("tr")));
+    return d}));
+}
+function publish(){
+  if(!lead||!ready||!members.length)return;
+  const s={};Object.keys(goal).filter(c=>goal[c]>0).forEach(c=>s[c]=members.reduce((a,m)=>a+(m.v[c]||0),0));
+  const old=total||{};
+  if(Object.keys(s).length!==Object.keys(old).length||Object.keys(s).some(k=>s[k]!==old[k]))db.doc("config/totals").set({s}).catch(err);
+}
+auth.onAuthStateChanged(async u=>{
+  me=total=null;lead=ready=false;goal={};box.open=false;status.hidden=box.hidden=true;list.replaceChildren();
+  document.getElementById("pass").type="password";eye.textContent=T("👁 Şifreyi göster","👁 Show password");
+  if(!u)return;
+  try{lead=(await db.doc("admins/"+u.uid).get()).exists}catch(e){err(e)}
+  if(auth.currentUser!==u)return;
+  status.hidden=false;
+  const watch=(ref,fn)=>stops.push(ref.onSnapshot(fn,err));
+  watch(db.doc("members/"+u.uid),s=>{me=s.exists?s.data():null;showStatus();showGoals()});
+  watch(db.doc("config/goals"),s=>{goal=s.exists&&s.data().g||{};showGoals();publish()});
+  watch(db.doc("config/totals"),s=>{total=s.exists?s.data().s:null;ready=true;showGoals();publish()});
+  watch(db.doc("config/cols"),()=>setTimeout(showGoals));
+  if(lead)watch(db.collection("members"),()=>setTimeout(publish));
+});
+})();
+</script>
 </body></html>

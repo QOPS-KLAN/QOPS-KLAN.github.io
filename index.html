@@ -167,13 +167,15 @@ auth.onAuthStateChanged(async u=>{
 (()=>{
 let en=false;try{en=localStorage.getItem("lang")==="en"}catch(e){}
 const V="https://www.gstatic.com/firebasejs/13.5.1/";
-const ITEMS={"yumurta kabuğu":"eggshell","çekiç":"hammer","beceri bileti":"skillTicket","binek anahtarı":"mountKey","yeşil tüp":"greenPotion","güç puanı":"power"};
+const ITEMS={"yumurta kabuğu":"eggshell","çekiç":"hammer","beceri bileti":"skillTicket","binek anahtarı":"mountKey","yeşil tüp":"greenPotion","güç puanı":"power","altın":"coins","elmas":"gems"};
 const PROMPT=`These are screenshots from the mobile game Forge Master. Find the counter next to each of these icons:
 eggshell: broken eggshell icon with a green plus (pets screen). Not a whole egg.
 hammer: small hammer icon shown with the anvil.
 skillTicket: green ticket icon with a green plus (skills screen).
 mountKey: orange key with a green plus (mounts screen).
 greenPotion: test tube with green liquid.
+coins: the gold coin (crown) counter.
+gems: the pink diamond counter.
 power: the player's total power, next to a crossed-swords icon under the player's own name. Ignore opponents and other players.
 skillCost: the ticket number written on the "Summon x5" button of the skills screen (not the ticket counter).
 mountCost and mountCount: on the mounts screen, the key number written on the "Summon" button and the x-multiplier on it (for example 46 and 1). Not the key counter.
@@ -491,7 +493,7 @@ draw();setInterval(draw,30000);
 </script>
 <script>
 (()=>{
-const DEF={"çekiç":3,"beceri bileti":6.47,"birleştirilecek beceri":225,"zindan anahtarı":5400,"binek anahtarı":13.04,"birleştirilecek yumurta":1250,"binek birleştirme":600};
+const DEF={"çekiç":3,"beceri bileti":6.47,"birleştirilecek beceri":225,"zindan anahtarı":5400,"altın":0.027,"elmas":50,"binek anahtarı":13.04,"birleştirilecek yumurta":1250,"binek birleştirme":600};
 const box=el("details"),head=el("summary",T("🧮 Tahmini savaş puanı","🧮 Estimated war points")),edit=el("div"),fields=el("div"),list=el("div");
 box.style.cssText="background:#323f52;border-radius:8px;padding:12px;margin:12px 0";head.style.fontWeight="700";
 let saved={},lead=false,dirty=false;
@@ -532,8 +534,8 @@ e1.append(ec);e2.append(ex);e3.append(er);
 const title=t=>{const h=el("h3",t);h.style.cssText="margin:14px 0 4px;border-bottom:1px solid #66758c";return h};
 my.append(myHead,el("p",T("Kendi değerlerini gir; puanın bunlara göre hesaplanır. Bunları sen ve yöneticiler görür.","Enter your own values; your points are calculated from them. You and the admins can see them.")), title(T("🎟️ Beceriler","🎟️ Skills")),l1,title(T("🐎 Binekler","🐎 Mounts")),l3,l4,l5,title(T("🥚 Yumurtalar","🥚 Eggs")),e1,e2,e3,el("small",T("Değiştirdikten sonra Kaydet'e bas.","Press Save after changing.")),today,total);
 document.getElementById("save").before(my);
-const H="çekiç",Z="zindan anahtarı",S1="beceri bileti",S2="birleştirilecek beceri",M1="binek anahtarı",M2="binek birleştirme",E1="yumurta kabuğu",E2="birleştirilecek yumurta",P="yeşil tüp";
-const WAR={1:[H,Z,S1,S2],2:[M1,M2,P],3:[H,S1,S2,E1,E2],4:[Z,M1,M2],5:[H,P,E1,E2],6:[]};
+const G="altın",D="elmas",H="çekiç",Z="zindan anahtarı",S1="beceri bileti",S2="birleştirilecek beceri",M1="binek anahtarı",M2="binek birleştirme",E1="yumurta kabuğu",E2="birleştirilecek yumurta",P="yeşil tüp";
+const WAR={1:[H,Z,S1,S2],2:[G,D,M1,M2,P],3:[H,S1,S2,E1,E2],4:[G,D,Z,M1,M2],5:[H,P,E1,E2],6:[]};
 const onDay=d=>cols.filter(c=>WAR[d].includes(key(c))).map(c=>({c,have:(mine.v||{})[c]||0,r:d===1&&key(c)===H&&rate(c,mine.r)>0?4:rate(c,mine.r)}));
 const sum=d=>Math.round(onDay(d).reduce((s,x)=>s+x.have*x.r,0));
 function mineDraw(){

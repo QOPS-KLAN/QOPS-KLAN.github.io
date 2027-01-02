@@ -629,7 +629,7 @@ auth.onAuthStateChanged(async u=>{
   watch(db.doc("members/"+u.uid),()=>setTimeout(()=>{if(!my.contains(document.activeElement))showMine()},300));
   watch(db.doc("config/rates"),s=>{saved=s.exists&&s.data().r||{};draw();mineDraw()});
   if(!staff)return;
-  box.hidden=who.hidden=false;edit.hidden=!lead;
+  box.hidden=false;who.hidden=edit.hidden=!lead;
   watch(db.collection("members"),()=>setTimeout(()=>{draw();drawWho()}));
   watch(db.doc("config/cols"),()=>setTimeout(()=>{draw();drawWho()}));
 });

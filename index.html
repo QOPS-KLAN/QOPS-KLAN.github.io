@@ -31,7 +31,7 @@ firebase.initializeApp({apiKey:"AIzaSyALn7cuN-agxY51OILxb0VeJ3nGtl0guwg",authDom
 const auth=firebase.auth(),db=firebase.firestore(),$=id=>document.getElementById(id);
 let en=false;try{en=localStorage.getItem("lang")==="en"}catch(e){}
 const T=(a,b)=>en?b:a;
-const EN={"çekiç":"Hammer","altın":"Gold","elmas":"Gem","yumurta":"Egg","beceri bileti":"Skill ticket","zindan anahtarı":"Dungeon key","birleştirilecek beceri":"Skills to merge","binek anahtarı":"Mount key","binek birleştirme":"Mount merge","yumurta kabuğu":"Eggshell","birleştirilecek yumurta":"Eggs to merge","yeşil tüp":"Green potion"};
+const EN={"çekiç":"Hammer","altın":"Gold","elmas":"Gem","yumurta":"Egg","beceri bileti":"Skill ticket","zindan anahtarı":"Dungeon key","birleştirilecek beceri":"Skills to merge","binek anahtarı":"Mount key","binek birleştirme":"Mount merge","yumurta kabuğu":"Eggshell","birleştirilecek yumurta":"Eggs to merge","yeşil tüp":"Green potion","güç puanı":"Power"};
 let cols=["Çekiç","Altın","Elmas","Yumurta","Beceri bileti","Zindan anahtarı"],labels={},goals={},roles={},mine={name:"",v:{}},members=[],stops=[],leader=false,key=null,asc=false;
 const name=c=>labels[c]||c,show=c=>en&&EN[name(c).trim().toLocaleLowerCase("tr")]||name(c);
 const el=(t,x)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;return e};
@@ -106,7 +106,9 @@ $("save").onclick=async()=>{
     let n=0;
     if(!leader){n=o&&o.at&&day(o.at.toMillis())===day(Date.now())?(o.n||0)+1:1;
       if(n>2)return say(T("Bugünkü 2 giriş hakkını kullandın.","You have used both entries for today."))}
-    await ref.set({name:mine.name,v:mine.v,p:o?o.v:{},at:firebase.firestore.FieldValue.serverTimestamp(),n});
+    const w=week(Date.now()),b=o&&o.bw===w&&o.b?o.b:{...(o?o.v:mine.v)};
+    const h=[...(o&&Array.isArray(o.h)?o.h:[]),{t:Date.now(),v:{...mine.v}}].slice(-30);
+    await ref.set({name:mine.name,v:{...mine.v},p:o?o.v:{},at:firebase.firestore.FieldValue.serverTimestamp(),n,bw:w,b,h});
     say(T("Kaydedildi.","Saved.")+(leader?"":" "+n+"/2"));
   }catch(e){err(e)}
 };
@@ -234,6 +236,82 @@ b.onclick=async()=>{
   catch(e){a.hidden=false;a.select();say(T("Aşağıdaki mesajı basılı tutup kopyala.","Long-press the message below to copy it."))}
 };
 auth.onAuthStateChanged(()=>{a.hidden=true;a.value=""});
+})();
+</script>
+<script>
+(()=>{
+const css="background:#323f52;border-radius:8px;padding:12px;margin:12px 0";
+const full="width:100%;margin:4px 0";
+const app=document.getElementById("app");
+const ev=el("div"),evText=el("div"),evEdit=el("div"),evName=el("input"),evTime=el("input");
+const top=el("div"),topTitle=el("b"),topList=el("div"),topPick=el("select");
+const his=el("details"),hisHead=el("summary",T("📈 Gelişimim","📈 My progress")),hisPick=el("select"),hisBox=el("div");
+ev.style.cssText=top.style.cssText=his.style.cssText=css;hisHead.style.fontWeight="700";
+evName.maxLength=40;evName.placeholder=T("Etkinlik adı (ör. Klan savaşı)","Event name (e.g. Clan war)");evTime.type="datetime-local";
+evName.style.cssText=evTime.style.cssText=topPick.style.cssText=hisPick.style.cssText=full;
+let event=null,best=null,ready=false,history=[],admin=false;
+evEdit.append(evName,evTime,btn(T("Sayacı başlat","Start countdown"),()=>{
+  const t=new Date(evTime.value).getTime(),n=evName.value.trim();
+  if(!n||!t||t<=Date.now())return say(T("Etkinlik adını ve ileri bir tarih gir.","Enter a name and a future date."));
+  db.doc("config/event").set({n,t}).then(()=>say(T("Sayaç kaydedildi.","Countdown saved.")),err)}),
+  btn(T("Sayacı kaldır","Remove countdown"),()=>db.doc("config/event").set({n:"",t:0}).catch(err)));
+ev.append(evText,evEdit);top.append(topTitle,topList,topPick);his.append(hisHead,hisPick,hisBox);
+app.prepend(ev,top);document.getElementById("out").after(his);
+function countdown(){
+  const left=event&&event.t?event.t-Date.now():0,live=left>0;
+  evText.hidden=!event||!event.n||left<=-36e5;
+  if(!evText.hidden){
+    const m=Math.ceil(left/6e4),d=Math.floor(m/1440),h=Math.floor(m%1440/60);
+    evText.textContent="⏳ "+event.n+": "+(live?(d?d+T(" gün "," d "):"")+(h?h+T(" saat "," h "):"")+(m%60)+T(" dakika kaldı"," min left"):T("başladı!","started!"));
+  }
+  ev.hidden=evText.hidden&&evEdit.hidden;
+}
+setInterval(countdown,30000);
+function showTop(){
+  const list=best&&best.w===week(Date.now())&&best.list||[];
+  topTitle.textContent=T("🏆 Haftanın ilk 3'ü","🏆 Top 3 this week")+(best&&best.col?" — "+show(best.col):"");
+  topList.replaceChildren(...(list.length?list.map((x,i)=>el("div",["🥇","🥈","🥉"][i]+" "+x.n+"  +"+num(x.g))):[el("div",T("Bu hafta henüz artış yok.","No gains yet this week."))]));
+  top.hidden=!list.length&&!admin;
+}
+function publish(){
+  if(!leader||!ready||!members.length)return;
+  const col=best&&cols.includes(best.col)?best.col:cols[0],w=week(Date.now());
+  const list=members.filter(m=>m.bw===w&&m.b).map(m=>({n:m.name,g:(m.v[col]||0)-(m.b[col]||0)})).filter(x=>x.g>0).sort((a,b)=>b.g-a.g).slice(0,3);
+  const same=best&&best.w===w&&best.col===col&&best.list.length===list.length&&list.every((x,i)=>x.n===best.list[i].n&&x.g===best.list[i].g);
+  if(!same)db.doc("config/top").set({w,col,list}).catch(err);
+}
+const options=sel=>{const old=sel.value;sel.replaceChildren(...cols.map(c=>{const o=el("option",show(c));o.value=c;return o}));if(cols.includes(old))sel.value=old};
+topPick.onchange=()=>{best={w:0,col:topPick.value,list:[]};publish()};
+function chart(){
+  const c=hisPick.value,pts=history.filter(x=>x&&x.v&&x.t&&x.v[c]!=null);
+  if(pts.length<2)return hisBox.replaceChildren(el("p",T("Grafik için en az 2 kayıt gerekli. Kaynak girdikçe burada görünecek.","At least 2 entries are needed. It will appear as you save.")));
+  const vals=pts.map(x=>x.v[c]),lo=Math.min(...vals),hi=Math.max(...vals),W=300,H=120;
+  const xy=vals.map((v,i)=>[8+i*(W-16)/(vals.length-1),H-8-(hi===lo?.5:(v-lo)/(hi-lo))*(H-16)]);
+  const ns="http://www.w3.org/2000/svg",make=(t,a)=>{const e=document.createElementNS(ns,t);for(const k in a)e.setAttribute(k,a[k]);return e};
+  const svg=make("svg",{viewBox:"0 0 "+W+" "+H,width:"100%",role:"img","aria-label":show(c)});
+  svg.append(make("polyline",{points:xy.join(" "),fill:"none",stroke:"#ff8a4c","stroke-width":2.5}),...xy.map(([x,y])=>make("circle",{cx:x,cy:y,r:3,fill:"#ffd24c"})));
+  const date=t=>new Date(t).toLocaleDateString("tr",{day:"2-digit",month:"2-digit"});
+  hisBox.replaceChildren(el("div",T("En yüksek: ","Highest: ")+num(hi)),svg,el("div",T("En düşük: ","Lowest: ")+num(lo)),
+    el("small",date(pts[0].t)+" → "+date(pts[pts.length-1].t)+" · "+T("Son: ","Latest: ")+num(vals[vals.length-1])));
+}
+hisPick.onchange=chart;
+his.ontoggle=()=>{options(hisPick);chart()};
+auth.onAuthStateChanged(async u=>{
+  event=best=null;ready=admin=false;history=[];evName.value=evTime.value="";his.open=false;hisBox.replaceChildren();
+  evEdit.hidden=topPick.hidden=true;ev.hidden=top.hidden=true;
+  if(!u)return;
+  try{admin=(await db.doc("admins/"+u.uid).get()).exists}catch(e){err(e)}
+  if(auth.currentUser!==u)return;
+  evEdit.hidden=topPick.hidden=!admin;
+  const watch=(ref,fn)=>stops.push(ref.onSnapshot(fn,err));
+  watch(db.doc("config/event"),s=>{event=s.exists?s.data():null;countdown()});
+  watch(db.doc("config/top"),s=>{best=s.exists?s.data():null;ready=true;options(topPick);if(best)topPick.value=best.col;showTop();publish()});
+  watch(db.doc("members/"+u.uid),s=>{history=s.exists&&s.data().h||[];if(his.open){options(hisPick);chart()}});
+  if(admin){
+    watch(db.doc("config/cols"),()=>setTimeout(()=>{options(topPick);if(best)topPick.value=best.col;publish()}));
+    watch(db.collection("members"),()=>setTimeout(publish));
+  }
+});
 })();
 </script>
 </body></html>

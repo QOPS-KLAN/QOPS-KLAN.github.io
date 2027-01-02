@@ -480,4 +480,41 @@ function draw(){
 draw();setInterval(draw,30000);
 })();
 </script>
+<script>
+(()=>{
+const DEF={"çekiç":3,"birleştirilecek yumurta":1250,"binek birleştirme":600};
+const box=el("details"),head=el("summary",T("🧮 Tahmini savaş puanı","🧮 Estimated war points")),edit=el("div"),fields=el("div"),list=el("div");
+box.style.cssText="background:#323f52;border-radius:8px;padding:12px;margin:12px 0";head.style.fontWeight="700";
+let saved={},lead=false,dirty=false;
+const key=c=>name(c).trim().toLocaleLowerCase("tr");
+const rate=c=>saved[key(c)]??DEF[key(c)]??0;
+edit.append(el("p",T("1 adet kaynak kaç puan eder? (0 = sayılmaz)","Points for 1 unit of each resource (0 = ignored)")),fields,
+  btn(T("Puan değerlerini kaydet","Save point values"),()=>{
+    const r={...saved};fields.querySelectorAll("input").forEach(i=>r[i.dataset.k]=Math.max(0,+i.value||0));
+    db.doc("config/rates").set({r}).then(()=>{dirty=false;say(T("Puan değerleri kaydedildi.","Point values saved."));draw()},err)}));
+box.append(head,edit,list);document.getElementById("admin").prepend(box);
+function draw(){
+  if(!box.open)return;
+  const ks=cols.filter(c=>key(c)!=="güç puanı");
+  if(lead&&!dirty)fields.replaceChildren(...ks.map(c=>{const l=el("label",show(c)),i=el("input");i.type="number";i.min=0;i.step="any";i.value=rate(c);i.dataset.k=key(c);i.oninput=()=>dirty=true;l.append(i);return l}));
+  const rows=members.map(m=>({n:m.name,p:Math.round(ks.reduce((s,c)=>s+(m.v[c]||0)*rate(c),0))})).sort((a,b)=>b.p-a.p);
+  list.replaceChildren(el("p",T("Kaba tahmin: girilen kaynakların tamamı kullanılırsa.","Rough estimate: if all entered resources are used.")),
+    ...rows.map((x,i)=>el("div",(i+1)+". "+x.n+" — "+num(x.p))),
+    el("b",T("Klan toplamı: ","Clan total: ")+num(rows.reduce((s,x)=>s+x.p,0))));
+}
+box.ontoggle=draw;
+auth.onAuthStateChanged(async u=>{
+  saved={};lead=dirty=false;box.open=false;box.hidden=edit.hidden=true;fields.replaceChildren();list.replaceChildren();
+  if(!u)return;
+  let staff=false;
+  try{lead=(await db.doc("admins/"+u.uid).get()).exists;staff=lead||(await db.doc("roles/"+u.uid).get()).exists}catch(e){err(e)}
+  if(auth.currentUser!==u||!staff)return;
+  box.hidden=false;edit.hidden=!lead;
+  const watch=(ref,fn)=>stops.push(ref.onSnapshot(fn,err));
+  watch(db.doc("config/rates"),s=>{saved=s.exists&&s.data().r||{};draw()});
+  watch(db.collection("members"),()=>setTimeout(draw));
+  watch(db.doc("config/cols"),()=>setTimeout(draw));
+});
+})();
+</script>
 </body></html>
